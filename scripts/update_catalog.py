@@ -20,8 +20,8 @@ from pathlib import Path
 # 公式スキーマの features のキーが、この版の一覧ですべて説明できることも
 # 生成時に確かめる。
 CODEX_RELEASE = {
-    "tag": "rust-v0.169.1",
-    "commit": "c376cf7396eff83ce4c6ac61b9553df142e7a0be",
+    "tag": "rust-v0.172.0",
+    "commit": "3d86e43b075adeba2193ec5c22ac92f55afd82e6",
 }
 CODEX_FEATURES_PATH = "codex-rs/features/src"
 CODEX_FEATURES_SOURCE = (
@@ -261,7 +261,7 @@ def metadata(key, type_name, scope, source):
     """
     lower = type_name.lower()
     kind = "string" if lower.startswith("string") else "raw"
-    if lower in ("boolean", "bool") or lower.startswith("boolean;"):
+    if re.match(r"^(?:boolean|bool)(?:[.;:]|$)", lower):
         kind = "bool"
     # 単語として照合する。"executable" の中の "table" などに一致させない。
     if re.search(r"\bor\b|\|", lower) and re.search(
@@ -532,15 +532,25 @@ def variants(node, schema, seen=()):
 
     """
     if "$ref" in node:
-        name = node["$ref"].split("/")[-1]
-        if name in seen:
+        reference = node["$ref"]
+        if reference in seen:
             return [node]
         target = schema
-        for part in node["$ref"].split("/")[1:]:
+        for part in reference.split("/")[1:]:
             target = target[part.replace("~1", "/").replace("~0", "~")]
-        resolved = variants(target, schema, seen + (name,))
+        resolved = variants(target, schema, seen + (reference,))
         siblings = {key: value for key, value in node.items() if key != "$ref"}
-        return [{**variant, **siblings} for variant in resolved]
+        return [
+            {
+                **variant,
+                **siblings,
+                "properties": {
+                    **variant.get("properties", {}),
+                    **siblings.get("properties", {}),
+                },
+            }
+            for variant in resolved
+        ]
     branches = node.get("allOf", node.get("anyOf", node.get("oneOf")))
     if branches:
         siblings = {
@@ -578,16 +588,13 @@ def schema_at(parts, schema):
                 properties = variant.get("properties", {})
                 if part in properties:
                     next_nodes.append(properties[part])
+                elif part == "<index>":
+                    if isinstance(variant.get("items"), dict):
+                        next_nodes.append(variant["items"])
                 elif isinstance(variant.get("additionalProperties"), dict) and (
-                    part.startswith("<") or index + 1 < len(parts)
+                    is_template_part(part) or index + 1 < len(parts)
                 ):
                     next_nodes.append(variant["additionalProperties"])
-                elif (
-                    part.startswith("<")
-                    and variant.get("type") == "array"
-                    and isinstance(variant.get("items"), dict)
-                ):
-                    next_nodes.append(variant["items"])
         nodes = next_nodes
     return [variant for node in nodes for variant in variants(node, schema)]
 
@@ -638,7 +645,10 @@ def path_shape(parts):
         tuple: 任意名を同じ表記にしたパスの成分。
 
     """
-    return tuple("<name>" if "<" in part or part == "*" else part for part in parts)
+    return tuple(
+        "<name>" if part != "<index>" and is_template_part(part) else part
+        for part in parts
+    )
 
 
 def documented_tokens(key):
@@ -685,9 +695,9 @@ def aligned_parts(tokens, schema_parts):
     for part in schema_parts:
         if index == len(tokens):
             return None
-        if path_shape([part]) == ("<name>",):
+        if is_template_part(part):
             text, quoted = tokens[index]
-            if quoted or path_shape([text]) != ("<name>",):
+            if quoted or path_shape([text]) != path_shape([part]):
                 return None
             result.append(text)
             index += 1
@@ -886,6 +896,11 @@ def codex_entries(text, schema, models):
             for node in nodes
             for value in node.get("enum", [node["const"]] if "const" in node else [])
         )
+        # スキーマだけに載る項目でも、互換用の旧値は候補にしない。
+        legacy = legacy_values(node, schema) if enum else set()
+        enum = [
+            value for value in enum if not (isinstance(value, str) and value in legacy)
+        ]
         doc_type = entry["type_name"]
         tokens = doc_type.split(" | ")
         # 引用された値 ("read" など) は、そのまま文字列の候補として扱う。
@@ -901,16 +916,7 @@ def codex_entries(text, schema, models):
         # 表にはテーブルの方式名も並ぶ。文字列として保存できる候補と区別する。
         if doc_enum and not (enum and types & {"object", "array"}):
             # 公式表に載っていない値もスキーマは受け付ける。
-            # 互換のために受け付けるだけの旧値は候補にしない。
-            legacy = legacy_values(schema_nodes.get(key, {}), schema)
-            enum = unique(
-                doc_enum
-                + [
-                    value
-                    for value in enum
-                    if not (isinstance(value, str) and value in legacy)
-                ]
-            )
+            enum = unique(doc_enum + enum)
         if doc_type in ("boolean", "bool") or types == {"boolean"}:
             entry.update(kind="bool", choices=enum or [True, False], custom=False)
         elif enum:
@@ -1018,7 +1024,7 @@ def feature_stages(text):
     段階が OS ごとに分かれる項目は Conditional とする。
 
     Returns:
-        dict: キーと、識別子 (id)・段階 (stage) の組。
+        dict: キーと、識別子・段階・真偽値で書かれた既定値の組。
 
     Raises:
         ValueError: 一覧が見つからない、または読めない項目・重複・未知の段階があるとき。
@@ -1041,9 +1047,13 @@ def feature_stages(text):
         if key[1] in stages or feature[1] in ids:
             raise ValueError(f"機能フラグが重複しています: {key[1]!r}")
         ids.add(feature[1])
+        default = re.search(
+            r"^\s*default_enabled: (true|false),\s*$", record, re.MULTILINE
+        )
         stages[key[1]] = {
             "id": feature[1],
             "stage": names.pop() if len(names) == 1 else "Conditional",
+            "default": default[1] if default else "",
         }
     if len(stages) < 100:
         raise ValueError(f"機能フラグの一覧が少なすぎます ({len(stages)} 件)")
@@ -1154,6 +1164,8 @@ def apply_feature_stages(entries, schema, stages, aliases, skip=()):
             )
         if status:
             set_status(entry, status, reason, CODEX_FEATURES_SOURCE)
+        elif name in stages and not entry.get("default"):
+            entry["default"] = stages[name]["default"]
 
 
 def set_status(entry, status, reason, source):

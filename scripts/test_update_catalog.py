@@ -120,7 +120,14 @@ class SchemaTests(unittest.TestCase):
     def test_composite_siblings_and_reference_defaults_are_kept(self):
         """allOfの外側のプロパティと参照元の既定値・注記を落とさない。"""
         schema = {
-            "definitions": {"Flag": {"type": "boolean", "default": True}},
+            "definitions": {
+                "Flag": {"type": "boolean", "default": True},
+                "PolicyFields": {
+                    "properties": {
+                        "mode": {"type": "string", "enum": ["enabled", "disabled"]}
+                    }
+                },
+            },
             "properties": {
                 "policy": {
                     "type": "object",
@@ -130,12 +137,22 @@ class SchemaTests(unittest.TestCase):
                     },
                 },
                 "old_flag": {"$ref": "#/definitions/Flag", "deprecated": True},
+                "reference_with_children": {
+                    "$ref": "#/definitions/PolicyFields",
+                    "properties": {"local_flag": {"$ref": "#/definitions/Flag"}},
+                },
             },
         }
         entries = self.entries(schema)
         self.assertEqual(entries["policy.flag"]["default"], "false")
         self.assertEqual(entries["policy.flag"]["choices"], [True, False])
         self.assertTrue(entries["old_flag"]["deprecated"])
+        self.assertEqual(
+            entries["reference_with_children.mode"]["choices"], ["enabled", "disabled"]
+        )
+        self.assertEqual(
+            entries["reference_with_children.local_flag"]["default"], "true"
+        )
 
     def test_recursive_references_terminate_without_hiding_siblings(self):
         """循環だけを止め、別の設定で使われた同じ型はそれぞれ展開する。"""
@@ -288,6 +305,7 @@ class SchemaTests(unittest.TestCase):
                     "allOf": [{"$ref": "#/definitions/Reviewer"}],
                     "description": "Approval routing.",
                 },
+                "plugin_reviewer": {"$ref": "#/definitions/Reviewer"},
             },
         }
         entries = self.entries(
@@ -304,6 +322,32 @@ class SchemaTests(unittest.TestCase):
         self.assertEqual(
             entries["approvals_reviewer"]["choices"], ["user", "auto_review"]
         )
+        self.assertEqual(entries["plugin_reviewer"]["choices"], ["user", "auto_review"])
+        self.assertFalse(entries["plugin_reviewer"]["custom"])
+
+    def test_array_items_and_named_tables_keep_distinct_settings(self):
+        """配列と名前付きの表が同じ子キーを持っても型と候補を混ぜない。"""
+        schema = {
+            "properties": {
+                "routes": {
+                    "anyOf": [
+                        {
+                            "type": "array",
+                            "items": {"properties": {"mode": {"const": "indexed"}}},
+                        },
+                        {
+                            "type": "object",
+                            "additionalProperties": {
+                                "properties": {"mode": {"const": "named"}}
+                            },
+                        },
+                    ]
+                }
+            }
+        }
+        entries = self.entries(schema, {"routes.<index>.mode": "string"})
+        self.assertEqual(entries["routes.<index>.mode"]["choices"], ["indexed"])
+        self.assertEqual(entries["routes.<name>.mode"]["choices"], ["named"])
 
     def test_real_names_that_look_like_templates_stop_generation(self):
         """実在の名前をテンプレートと取り違えないよう、生成を止める。"""
@@ -526,6 +570,10 @@ class ClaudeReferenceTests(unittest.TestCase):
             "* **Type**: Boolean\n"
             "* **Default**: `false`, so a deployed `managed-mcp.json` blocks it\n"
         ),
+        "disableDesktopLocalSessions": (
+            "* **Scope**: [`Managed`](#scopes)\n"
+            "* **Type**: Boolean. Use the JSON Boolean `true`.\n"
+        ),
         "taskOutputMaxChars": (
             "> [!WARNING]\n>\n> Removed in v2.1.277, together with the tool it"
             " sized. Setting it has no effect on current versions.\n"
@@ -561,6 +609,14 @@ class ClaudeReferenceTests(unittest.TestCase):
             + "\nThe `opus` alias."
         )
         return {entry["key"]: entry for entry in claude_entries(text, models)}
+
+    def test_boolean_with_type_explanation_keeps_typed_choices(self):
+        """型の直後に説明文が続いても真偽値の候補を作る。"""
+        field = self.entries()["disableDesktopLocalSessions"]
+        self.assertEqual(field["kind"], "bool")
+        self.assertEqual(field["choices"], [True, False])
+        self.assertFalse(field["custom"])
+        self.assertIn("管理者専用", field["read_only"])
 
     def test_unset_defaults_do_not_copy_words_from_the_explanation(self):
         """「unset, so …」の後に続く説明の語を既定値にしない。"""
@@ -884,7 +940,7 @@ class StatusTests(unittest.TestCase):
     def test_feature_registry_is_read_strictly(self):
         """入れ子の段階や文字列の中の括弧を読み、壊れた一覧は生成を止める。"""
         stages = feature_stages(feature_source())
-        self.assertEqual(stages["old_tool"], {"id": "OldTool", "stage": "Removed"})
+        self.assertEqual(stages["old_tool"]["stage"], "Removed")
         self.assertEqual(stages["multi_agent"]["stage"], "Deprecated")
         self.assertEqual(stages["prevent_idle_sleep"]["stage"], "Conditional")
         self.assertEqual(len(stages), 104)
@@ -953,6 +1009,8 @@ class StatusTests(unittest.TestCase):
         )
         self.assertTrue(result["features.older_tool"]["retired"])
         self.assertTrue(result["features.guardianv2.thread_context"]["retired"])
+        self.assertEqual(result["features.filler_0"]["default"], "true")
+        self.assertNotIn("default", result["features.old_tool"])
         for key in ["features.prevent_idle_sleep", "features.filler_0"]:
             self.assertFalse(result[key]["retired"] or result[key]["deprecated"])
             self.assertNotIn("status_source", result[key])

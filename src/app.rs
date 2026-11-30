@@ -554,10 +554,6 @@ impl App {
             self.message(reason, true);
             return;
         }
-        if field.kind == Kind::Document {
-            self.edit_document();
-            return;
-        }
         if !field.choices.is_empty() {
             let mut options = vec![PickOption {
                 label: "未設定（このキーを削除）".into(),
@@ -629,6 +625,10 @@ impl App {
     }
 
     fn open_editor(&mut self, field: &Field) {
+        if field.kind == Kind::Document {
+            self.edit_document();
+            return;
+        }
         let text = field.value.clone().unwrap_or_else(|| {
             if !field.initial.is_empty() {
                 field.initial.clone()
@@ -770,7 +770,15 @@ impl App {
         self.documents[self.selected] = Loaded::Pending;
         self.ensure_loaded();
         self.clamp_selection();
-        self.message("ファイルを再読み込みしました", false);
+        let error = match &self.documents[self.selected] {
+            Loaded::Ready(config) => config.error.as_deref(),
+            Loaded::Failed(error) => Some(error.as_str()),
+            Loaded::Pending => None,
+        };
+        match error {
+            Some(error) => self.message(format!("再読み込みエラー: {error}"), true),
+            None => self.message("ファイルを再読み込みしました", false),
+        }
     }
     fn clamp_selection(&mut self) {
         let index = self

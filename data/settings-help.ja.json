@@ -314,7 +314,7 @@
     },
     "autoCompactWindow": {
       "label": "会話の自動圧縮しきい値",
-      "description": "自動圧縮を始めるコンテキストの量を、100000から1000000のトークン数で指定します。未設定なら、モデルに合わせた値を使います。"
+      "description": "自動圧縮を始めるコンテキストの量を、100000以上のトークン数で指定します。上限はモデルのコンテキストウィンドウです。未設定なら、モデルに合わせた値を使います。"
     },
     "autoMemoryDirectory": {
       "label": "自動メモリの保存先",
@@ -746,7 +746,7 @@
     },
     "agentPushNotifEnabled": {
       "label": "エージェントのプッシュ通知",
-      "description": "Claudeの判断で端末へプッシュ通知を送れるようにします。"
+      "description": "Claudeの判断で携帯端末にプッシュ通知を送れるようにします。ローカルセッションではRemote Controlの接続が必要です。未設定ならアカウントの値を使い、その値もなければオフです。"
     },
     "awaySummaryEnabled": {
       "label": "復帰時の会話要約",
@@ -762,7 +762,7 @@
     },
     "disableDesktopLocalSessions": {
       "label": "Desktopのローカル実行禁止",
-      "description": "Desktopで端末内のCodeセッションを起動できなくします。"
+      "description": "管理対象のClaude Desktopで、端末上のCodeセッションの開始・再開を禁止します。別のホストへのSSHやクラウドのセッションには影響しません。"
     },
     "disableRemoteControl": {
       "label": "Remote Controlの無効化",
@@ -774,7 +774,7 @@
     },
     "inputNeededNotifEnabled": {
       "label": "入力待ちのプッシュ通知",
-      "description": "利用者の操作が必要になったときに通知します。"
+      "description": "承認や質問への回答を待つときに携帯端末へ通知します。ローカルセッションではRemote Controlの接続が必要です。未設定ならアカウントの値を使います。"
     },
     "preferredNotifChannel": {
       "label": "完了通知の方式",
@@ -983,6 +983,14 @@
     "permissions.denyInsteadOfPrompting": {
       "label": "承認待ちの操作を拒否",
       "description": "Claude Code 2.1.319以降で、承認待ちになる操作を拒否して処理を続けます。許可ルールや権限モードで承認される操作は実行できます。質問・計画ツールの一部も使えなくなります。ユーザー設定・管理者設定・--settings向けです。"
+    },
+    "enforceAnthropicSignIn": {
+      "label": "Anthropicへのサインインを必須化",
+      "description": "管理対象端末でclaude.aiまたは条件を満たすEnterprise Admin Consoleへのサインインを必須にします。Claude Code 2.1.329以降の管理者用設定です。"
+    },
+    "disableDirectMcpSkills": {
+      "label": "MCPサーバーのスキルを制限",
+      "description": "claude.aiコネクター以外のMCPサーバーから提供されるスキルの読み込みを管理します。サーバーのツールは引き続き使えます。Claude Code 2.1.331以降の管理者用設定です。"
     }
   },
   "codex": {
@@ -1024,7 +1032,7 @@
     },
     "approval_policy": {
       "label": "実行の承認ポリシー",
-      "description": "コマンドを実行する前に承認を求める方法。"
+      "description": "コマンドの実行やその他の操作で承認を求める方法。以前のuntrustedは現行のCodexではエラーになります。"
     },
     "approvals_reviewer": {
       "label": "承認のレビュー担当",
@@ -1600,7 +1608,7 @@
     },
     "auto_review.policy": {
       "label": "自動レビューの方針",
-      "description": "既定の自動レビュー方針を置き換えるMarkdownの文。管理側のguardian_policy_configが優先し、空の値は無視されます。"
+      "description": "自動レビューの方針を指定するMarkdown。管理側のguardian_policy_configが優先し、空の値は無視されます。"
     },
     "auto_review.extra_policy": {
       "label": "自動レビューの追加方針（廃止）",
@@ -2601,6 +2609,162 @@
     "tui.sidebar_width_percent": {
       "label": "サイドバーの幅（%）",
       "description": "ドッキングしたサイドバーの幅を、端末に対する割合で指定します。既定は3分の1です。"
+    },
+    "apps.<id>.tools.<tool>.approvals_reviewer": {
+      "label": "ツールごとの承認レビュー担当",
+      "description": "アプリ内のツールが出す承認要求のレビュー担当を指定します。アプリ全体の担当を上書きし、管理者の制約が優先します。"
+    },
+    "plugins.<plugin>.apps.<name>.tools.<name>.approvals_reviewer": {
+      "label": "プラグインのツールの承認レビュー担当",
+      "description": "プラグインが提供するアプリのツールにレビュー担当を指定します。接続やアプリ単位の設定より優先します。"
+    },
+    "otel.headers_helper": {
+      "label": "OTLP HTTPヘッダー取得コマンド",
+      "description": "明示的に設定したOTLP HTTPエクスポーターへ送るヘッダーをJSONオブジェクトとして出力するコマンド。CODEX_HOMEを作業ディレクトリにして実行されます。リポジトリの設定では指定できません。"
+    },
+    "otel.headers_helper_refresh_interval_ms": {
+      "label": "OTLP HTTPヘッダー更新間隔",
+      "description": "ヘッダー取得コマンドを再実行する間隔をミリ秒で指定します。既定は29分です。"
+    },
+    "code_mode": {
+      "label": "Code Modeのセッション設定",
+      "description": "Code Modeの通信に使うセッション設定をまとめます。"
+    },
+    "code_mode.heartbeat_interval_s": {
+      "label": "Code Modeのハートビート間隔",
+      "description": "gRPCストリームがアイドルのときにハートビートを送る間隔を秒で指定します。既定の0では送信しません。"
+    },
+    "features.code_mode_host_grpc": {
+      "label": "Code ModeのgRPC接続（廃止）",
+      "description": "Codex 0.172.0で無効になりました。ローカルホストとは常に標準入出力上のgRPCで通信します。"
+    },
+    "features.mcp_lazy_stdio_startup": {
+      "label": "stdio MCPサーバーの遅延起動",
+      "description": "キャッシュ済みのツール一覧がある対象サーバーを最初のツール呼び出しまで起動しません。既定はtrueです。falseにするとスレッド開始時に起動します。"
+    },
+    "features.multi_environment_mcp": {
+      "label": "複数環境のMCPサーバー",
+      "description": "同名のMCPサーバーを実行環境ごとに分ける開発中の機能です。"
+    },
+    "features.guardianv2.async_elastic_budgeting": {
+      "label": "非同期レビューの可変予算",
+      "description": "非同期のGuardian要求で予算を可変配分します。既定はfalseです。"
+    },
+    "features.guardianv2.async_elastic_sections": {
+      "label": "非同期レビューのセクション予算",
+      "description": "非同期の可変予算を有効にした場合のセクション別の制限。"
+    },
+    "features.guardianv2.async_elastic_sections.<name>.max_total_section_tokens": {
+      "label": "非同期セクションの最大トークン数",
+      "description": "このセクションへ配分するトークン数の上限。省略時は要求全体の予算を上限にします。"
+    },
+    "features.guardianv2.async_elastic_sections.<name>.nested_tool_names": {
+      "label": "非同期レビューに含めるツール名",
+      "description": "transcript_selected_exec_resultsセクションに含めるCode Modeツールの名前を完全一致で指定します。"
+    },
+    "features.guardianv2.sync_elastic_sections.<name>.nested_tool_names": {
+      "label": "同期レビューに含めるツール名",
+      "description": "同期レビューのtranscript_selected_exec_resultsセクションに含めるCode Modeツールの名前を完全一致で指定します。"
+    },
+    "features.guardianv3.housekeeper.batch_timeout_ms": {
+      "label": "レビュー情報の振り分け時間上限",
+      "description": "1バッチを振り分ける時間の上限をミリ秒で指定します。既定は90000ミリ秒です。"
+    },
+    "features.guardianv3.housekeeper.routing_instructions": {
+      "label": "レビュー情報の振り分け指示",
+      "description": "元の情報を話題別のチャネルにまとめ、その話題を説明するための指示。プロジェクトの設定では適用されません。"
+    },
+    "features.guardianv3.max_instruction_tokens": {
+      "label": "カスタムレビュー指示のトークン上限",
+      "description": "振り分けや検索のプロンプトごとの推定トークン数の上限。未設定なら上限を設けず、プロジェクトの設定では適用されません。"
+    },
+    "features.guardianv3.message_board_in_memory": {
+      "label": "レビュー用の掲示板をメモリに保持",
+      "description": "新しいルートセッションのGuardian掲示板を実行環境の終了までメモリに保持します。既定はfalseです。"
+    },
+    "features.guardianv3.reviewer.retrieval_instructions": {
+      "label": "レビュー情報の検索指示",
+      "description": "Guardianの掲示板を検索し、チャネルの購読を管理するための指示。プロジェクトの設定では適用されません。"
+    },
+    "features.multi_agent_v2.interrupt_at_item_boundary": {
+      "label": "サブエージェントの出力境界で中断",
+      "description": "サブエージェントが現在の出力項目を終えるまで待ち、ツールの実行はすぐに取り消します。"
+    },
+    "features.network_proxy.transparent_tcp": {
+      "label": "管理プロキシ経由のTCP転送",
+      "description": "管理対象のLinuxサンドボックス内のコマンドから外に出るTCP通信を、管理側のSOCKS5プロキシへ転送します。"
+    },
+    "features.rollout_budget.limit_budget": {
+      "label": "予算単位での消費上限",
+      "description": "正の有限値で使用量の上限を指定します。limit_tokensとlimit_budgetのいずれかを指定します。"
+    },
+    "features.rollout_budget.reminder_at_context_start": {
+      "label": "コンテキスト開始時の残予算通知",
+      "description": "スレッド開始時やコンテキストの圧縮時に残予算を知らせます。既定はtrueです。"
+    },
+    "features.token_budget.context_window_as_tool_output": {
+      "label": "コンテキスト情報をツールの出力に表示",
+      "description": "コンテキストウィンドウとその補足をagent.thread_hintの出力として渡します。"
+    },
+    "marketplaces.<name>.auto_update": {
+      "label": "マーケットの更新確認",
+      "description": "プラグイン一覧を取得するとき、このマーケットから導入したGitプラグインの更新を確認します。"
+    },
+    "responses": {
+      "label": "モデル応答の処理設定",
+      "description": "テキストやツール呼び出しを含むモデル応答の処理を設定します。"
+    },
+    "responses.process_mode": {
+      "label": "モデル応答の処理タイミング",
+      "description": "モデル応答の各項目を逐次処理するか、応答が完了した後にまとめて順番に処理するかを指定します。既定はstreamingです。"
+    },
+    "rollout_trace": {
+      "label": "ローカル実行トレースの記録上限",
+      "description": "ローカルの実行トレースを記録するときの容量制限を指定します。"
+    },
+    "rollout_trace.max_bytes": {
+      "label": "実行トレース全体の容量上限",
+      "description": "マニフェスト・イベントログ・圧縮済みのデータ断片の最大バイト数。既定は256 MiBです。"
+    },
+    "rollout_trace.max_payload_bytes": {
+      "label": "実行トレースの個別データ上限",
+      "description": "新しい本体データや別途保存する値ごとに保持する、圧縮前の最大バイト数。既定は64 MiBです。"
+    },
+    "tui.status_line_provider": {
+      "label": "ステータス行の表示元",
+      "description": "組み込みの表示項目を使う場合はdefaultを指定します。MCPから取得する場合はサーバー名とツール名を指定します。"
+    },
+    "tui.status_line_provider.server": {
+      "label": "ステータス行のMCPサーバー名",
+      "description": "ステータス行の表示を提供する設定済みのMCPサーバーの名前。"
+    },
+    "tui.status_line_provider.tool": {
+      "label": "ステータス行のMCPツール名",
+      "description": "ステータス行の表示を生成する、MCPサーバーが公開したツールの名前。"
+    },
+    "tui.keymap.agents.next_group": {
+      "label": "次のタスクグループへ移動",
+      "description": "エージェント一覧で次のグループの最初のタスクへ移動します。"
+    },
+    "tui.keymap.agents.previous_group": {
+      "label": "前のタスクグループへ移動",
+      "description": "エージェント一覧で前のグループの最初のタスクへ移動します。"
+    },
+    "tui.keymap.composer.undo": {
+      "label": "入力欄の変更を取り消す",
+      "description": "プロンプトの入力欄で直前の編集を取り消します。"
+    },
+    "tui.keymap.composer.redo": {
+      "label": "入力欄の変更をやり直す",
+      "description": "プロンプトの入力欄で取り消した編集をやり直します。"
+    },
+    "tui.keymap.global.choose_cloud_environment": {
+      "label": "クラウドの実行環境を選択",
+      "description": "新しいクラウドセッションで使う、保存済みの環境を選びます。"
+    },
+    "tui.keymap.pager.mark_markdown": {
+      "label": "Markdownの構造を選択",
+      "description": "トランスクリプトの選択モードでカーソル位置のMarkdown構造を選択します。"
     }
   },
   "segments": {

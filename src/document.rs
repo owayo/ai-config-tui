@@ -200,12 +200,15 @@ pub fn parse(provider: Provider, text: &str) -> Result<Parsed> {
                     .map(|span| span.start)
                     .unwrap_or(0)
                     .min(text.len());
-                let prefix = &text.as_bytes()[..offset];
-                let line = prefix.iter().filter(|&&c| c == b'\n').count() + 1;
+                let prefix = &text[..text.floor_char_boundary(offset)];
+                let line = prefix.bytes().filter(|&byte| byte == b'\n').count() + 1;
                 let column = prefix
-                    .iter()
-                    .rposition(|&c| c == b'\n')
-                    .map_or(offset + 1, |pos| offset - pos);
+                    .rsplit('\n')
+                    .next()
+                    .unwrap_or_default()
+                    .chars()
+                    .count()
+                    + 1;
                 anyhow::anyhow!("TOMLの構文が不正です（{line}行 {column}列）")
             }),
     }
@@ -280,7 +283,19 @@ fn set_toml(
                 *value.decor_mut() = previous.decor().clone();
             }
             if let Some(item) = table.get_mut(key) {
+                let mut comments = String::new();
+                push_item_header_comments(item, &mut comments);
                 *item = Item::Value(value);
+                if !comments.is_empty()
+                    && let Some(mut key) = table.key_mut(key)
+                {
+                    let decor = key.leaf_decor_mut();
+                    let prefix = decor
+                        .prefix()
+                        .and_then(|prefix| prefix.as_str())
+                        .unwrap_or("");
+                    decor.set_prefix(format!("{prefix}{comments}"));
+                }
             } else {
                 table.insert(key, Item::Value(value));
             }
@@ -317,14 +332,7 @@ fn remove_toml_key(table: &mut dyn TableLike, key: &str) -> Option<String> {
     let removed = table.remove(key)?;
     match &removed {
         Item::Value(value) => push_comments(value.decor(), false, &mut comments),
-        Item::Table(table) => push_header_comments(table, &mut comments),
-        // テーブルの配列は、要素ごとの見出しに付いたコメントを残す。
-        Item::ArrayOfTables(array) => {
-            for table in array.iter() {
-                push_header_comments(table, &mut comments);
-            }
-        }
-        Item::None => {}
+        item => push_item_header_comments(item, &mut comments),
     }
     if comments.is_empty() {
         return None;
@@ -349,20 +357,23 @@ fn remove_toml_key(table: &mut dyn TableLike, key: &str) -> Option<String> {
     Some(comments)
 }
 
-/// テーブルの見出しの上と行末のコメントを集め、中のテーブルとテーブルの配列もたどる。
-/// 暗黙のテーブルは見出しを持たないため、子の見出しに付いたコメントが集まる。
+/// テーブルやテーブルの配列を置き換えるときも、消える見出しに付くコメントを残す。
+fn push_item_header_comments(item: &Item, comments: &mut String) {
+    match item {
+        Item::Table(table) => push_header_comments(table, comments),
+        Item::ArrayOfTables(array) => {
+            for table in array.iter() {
+                push_header_comments(table, comments);
+            }
+        }
+        _ => {}
+    }
+}
+
 fn push_header_comments(table: &toml_edit::Table, comments: &mut String) {
     push_comments(table.decor(), true, comments);
     for (_, item) in table.iter() {
-        match item {
-            Item::Table(table) => push_header_comments(table, comments),
-            Item::ArrayOfTables(array) => {
-                for table in array.iter() {
-                    push_header_comments(table, comments);
-                }
-            }
-            _ => {}
-        }
+        push_item_header_comments(item, comments);
     }
 }
 

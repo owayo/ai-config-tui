@@ -262,11 +262,11 @@ fn content(frame: &mut Frame, app: &mut App, area: Rect) {
         )),
         Line::from(""),
     ];
-    if let Some(field) = app.current_field() {
+    if let Some(field) = rows.get(app.table_state.selected().unwrap_or(0)) {
         detail.push(Line::from(Span::styled(
             field.label.clone(),
             Style::default()
-                .fg(setting_color(&field, ACCENT))
+                .fg(setting_color(field, ACCENT))
                 .add_modifier(Modifier::BOLD),
         )));
         detail.push(Line::from(Span::styled(
@@ -275,7 +275,7 @@ fn content(frame: &mut Frame, app: &mut App, area: Rect) {
                 if field.group { "階層" } else { "キー" },
                 safe(&field.key())
             ),
-            Style::default().fg(setting_color(&field, MUTED)),
+            Style::default().fg(setting_color(field, MUTED)),
         )));
         if field.warning_label().is_some() {
             detail.push(Line::from(Span::styled(
@@ -288,14 +288,14 @@ fn content(frame: &mut Frame, app: &mut App, area: Rect) {
                     }
                 ),
                 Style::default()
-                    .fg(setting_color(&field, TEXT))
+                    .fg(setting_color(field, TEXT))
                     .add_modifier(Modifier::BOLD),
             )));
             // 設定表の外で確かめた状態は、理由と出典を設定の説明とは別に示す。
             if let Some(reason) = &field.status_reason {
                 detail.push(Line::from(Span::styled(
                     safe(reason),
-                    Style::default().fg(setting_color(&field, TEXT)),
+                    Style::default().fg(setting_color(field, TEXT)),
                 )));
             }
             if let Some(source) = &field.status_source {
@@ -307,7 +307,7 @@ fn content(frame: &mut Frame, app: &mut App, area: Rect) {
         }
         detail.push(Line::from(Span::styled(
             safe(&field.description),
-            Style::default().fg(setting_color(&field, TEXT)),
+            Style::default().fg(setting_color(field, TEXT)),
         )));
         detail.push(Line::from(""));
         if !field.group {
@@ -332,7 +332,7 @@ fn content(frame: &mut Frame, app: &mut App, area: Rect) {
             if let Some(reason) = field.disabled_reason() {
                 detail.push(Line::from(Span::styled(
                     safe(reason),
-                    Style::default().fg(setting_color(&field, AMBER)),
+                    Style::default().fg(setting_color(field, AMBER)),
                 )));
             }
             detail.push(Line::from(""));
@@ -347,7 +347,7 @@ fn content(frame: &mut Frame, app: &mut App, area: Rect) {
             detail.extend(safe(text).lines().map(|line| {
                 Line::from(Span::styled(
                     line.to_owned(),
-                    Style::default().fg(setting_color(&field, TEXT)),
+                    Style::default().fg(setting_color(field, TEXT)),
                 ))
             }));
             if !field.default_value.is_empty() {

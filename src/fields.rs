@@ -291,9 +291,7 @@ pub fn fields(config: &Config) -> Vec<Field> {
                     .iter()
                     .try_fold(root.as_item(), |item, key| item.get(key));
                 // テーブルの配列もテーブルと同じく全体編集にし、インラインの配列に書き直さない。
-                if field.choices.is_empty()
-                    && item.is_some_and(|item| item.is_table() || item.is_array_of_tables())
-                {
+                if item.is_some_and(|item| item.is_table() || item.is_array_of_tables()) {
                     field.kind = Kind::Document;
                 }
             }
@@ -632,7 +630,7 @@ fn append_extra(
         field.value = Some(text);
         field.template = false;
         // 実際の値がテーブルやテーブルの配列なら、テンプレートの型より優先して全体編集にする。
-        if kind == Kind::Document && field.choices.is_empty() {
+        if kind == Kind::Document {
             field.kind = Kind::Document;
         }
         field

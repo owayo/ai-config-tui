@@ -1,5 +1,5 @@
 {
-  "verified_at": "2026-11-18",
+  "verified_at": "2026-12-01",
   "claude": [
     {
       "keys": ["model"],
@@ -97,8 +97,8 @@
       "source": "https://learn.chatgpt.com/docs/web-search#configure-local-web-search",
       "choices": [
         {"value": "disabled", "description": "CodexのWeb検索ツールを無効にします。シェルコマンドなどの通信可否は別の設定です。"},
-        {"value": "cached", "description": "OpenAIが管理する索引に保存済みの検索結果を使います。任意のページをその場で取得するliveとは異なり、最新の状態とは限りません。"},
-        {"value": "indexed", "description": "検索索引を通じて許可される場合にだけ外部Webへアクセスします。cachedの保存済み結果だけを使う動作とは区別されます。"},
+        {"value": "cached", "description": "OpenAIが管理する索引に保存済みの検索結果を使います。保存後にページが更新されていることがあります。"},
+        {"value": "indexed", "description": "検索索引を通じて許可された要求だけ、外部Webへアクセスします。"},
         {"value": "live", "description": "Webから最新の情報を取得します。CLIでは、--searchを付けると1回の実行だけliveにできます。"}
       ]
     },
@@ -216,7 +216,7 @@
       "keys": ["mcp_servers.<id>.startup_readiness"],
       "source": "https://learn.chatgpt.com/docs/config-file/config-reference",
       "choices": [
-        {"value": "connection", "description": "MCPサーバーへの接続が完了した時点で起動準備ができたと判定します。未設定時の動作です。"},
+        {"value": "connection", "description": "MCPサーバーへの接続が完了した時点で起動準備ができたと判定します。"},
         {"value": "catalog", "description": "有効なキャッシュ済みツール一覧があれば、接続が完了する前でも起動準備ができたと判定します。ツールの呼び出しには接続が必要です。"}
       ]
     },
@@ -252,6 +252,29 @@
       "source": "https://github.com/openai/codex/releases/tag/rust-v0.168.0",
       "choices": [
         {"value": "osc777", "description": "OSC 777の方式で端末に通知します。Codex 0.168.0で追加された値です。"}
+      ]
+    },
+    {
+      "keys": ["apps.<id>.tools.<tool>.approvals_reviewer", "plugins.<plugin>.apps.<name>.tools.<name>.approvals_reviewer"],
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "choices": [
+        {"value": "user", "description": "このツールから出た承認要求を利用者が確認します。"},
+        {"value": "auto_review", "description": "このツールの対象となる承認要求を、自動レビュー用のサブエージェントに渡します。"}
+      ]
+    },
+    {
+      "keys": ["responses.process_mode"],
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "choices": [
+        {"value": "streaming", "description": "応答の項目が届くたびに処理します。応答全体の完了前にツールが実行されることがあります。"},
+        {"value": "after_complete_response", "description": "応答、同期の後処理フック、予算の計上が完了してから、受け取った項目を順番に処理します。"}
+      ]
+    },
+    {
+      "keys": ["tui.status_line_provider"],
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "choices": [
+        {"value": "default", "description": "組み込みの項目からステータス行を表示します。"}
       ]
     }
   ]

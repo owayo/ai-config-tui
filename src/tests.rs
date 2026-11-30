@@ -607,6 +607,36 @@ fn invalid_edits_never_replace_the_working_document_or_leak_source() {
 }
 
 #[test]
+fn reloading_reports_io_and_parse_failures_and_can_recover() {
+    let fixture = Fixture::new();
+    let file = fixture.write(".claude/settings.json", "{}");
+    let mut app = fixture.app();
+
+    fs::write(&file, [0xff]).unwrap();
+    app.handle_key(key(KeyCode::Char('r')));
+    assert!(app.is_error);
+    assert!(app.status.contains("UTF-8"));
+    assert!(app.config().is_none());
+
+    fs::write(&file, "{ broken").unwrap();
+    app.handle_key(key(KeyCode::Char('r')));
+    assert!(app.is_error);
+    assert!(app.status.contains("構文"));
+    assert_eq!(app.config().unwrap().text, "{ broken");
+
+    fs::write(&file, "{}").unwrap();
+    app.handle_key(key(KeyCode::Char('r')));
+    assert!(!app.is_error);
+    assert!(app.config().unwrap().error.is_none());
+}
+
+#[test]
+fn toml_syntax_error_counts_characters_after_a_newline() {
+    let error = parse(Provider::Codex, "\n\"設定\" = ]").err().unwrap();
+    assert!(error.to_string().contains("2行 8列"), "{error}");
+}
+
+#[test]
 fn broken_existing_file_can_be_repaired_and_backed_up() {
     let fixture = Fixture::new();
     let mut config = fixture.config(Provider::Claude, "{ broken");
@@ -945,6 +975,91 @@ fn mcp_readiness_picker_keeps_quoted_names_comments_and_unrelated_settings() {
 }
 
 #[test]
+fn choosing_custom_for_a_status_line_table_preserves_its_structure() {
+    let fixture = Fixture::new();
+    let original = concat!(
+        "[tui]\n",
+        "theme = 'plain' # 別の設定\n",
+        "# ステータス行の提供元\n",
+        "[tui.status_line_provider] # MCPのツール\n",
+        "server = 'work'\n",
+        "tool = 'status'\n",
+    );
+    let file = fixture.write(".codex/config.toml", original);
+    let mut app = App::new(
+        fixture.profiles(),
+        fixture.directory.path().to_owned(),
+        Some("Codex · Default"),
+    )
+    .unwrap();
+
+    select_field(&mut app, "tui.status_line_provider");
+    choose(&mut app, "任意の値を入力…");
+    let Some(Modal::Edit { editor, path, .. }) = &app.modal else {
+        panic!("編集画面が開いていません");
+    };
+    assert!(path.is_none());
+    assert_eq!(editor.text(), original);
+    app.handle_key(control('s'));
+    assert_eq!(app.config().unwrap().text, original);
+    assert!(!app.config().unwrap().dirty());
+
+    select_field(&mut app, "tui.status_line_provider");
+    choose(&mut app, "default");
+    app.handle_key(control('s'));
+    app.handle_key(key(KeyCode::Enter));
+    let saved = fs::read_to_string(file).unwrap();
+    let document = saved.parse::<toml_edit::DocumentMut>().unwrap();
+    assert_eq!(
+        document["tui"]["status_line_provider"].as_str(),
+        Some("default")
+    );
+    assert!(saved.contains("theme = 'plain' # 別の設定"));
+    assert!(saved.contains("# ステータス行の提供元"));
+    assert!(saved.contains("# MCPのツール"));
+}
+
+#[test]
+fn plugin_tool_reviewer_keeps_a_legacy_value_until_a_new_choice_is_saved() {
+    let fixture = Fixture::new();
+    let original = concat!(
+        "[plugins.\"work.example\".apps.mail.tools.send]\n",
+        "approvals_reviewer = 'guardian_subagent' # 現在値\n",
+        "unknown_value = 42\n",
+    );
+    let file = fixture.write(".codex/config.toml", original);
+    let mut app = App::new(
+        fixture.profiles(),
+        fixture.directory.path().to_owned(),
+        Some("Codex · Default"),
+    )
+    .unwrap();
+    let field = "plugins.\"work.example\".apps.mail.tools.send.approvals_reviewer";
+
+    select_field(&mut app, field);
+    let Some(Modal::Select { options, .. }) = &app.modal else {
+        panic!("候補の選択画面が開いていません");
+    };
+    assert!(
+        options
+            .iter()
+            .all(|option| option.label != "guardian_subagent")
+    );
+    choose(&mut app, "現在の値: guardian_subagent（候補外）");
+    assert_eq!(app.config().unwrap().text, original);
+    assert!(!app.config().unwrap().dirty());
+
+    select_field(&mut app, field);
+    choose(&mut app, "auto_review");
+    app.handle_key(control('s'));
+    app.handle_key(key(KeyCode::Enter));
+    assert_eq!(
+        fs::read_to_string(file).unwrap(),
+        original.replace("'guardian_subagent'", "\"auto_review\"")
+    );
+}
+
+#[test]
 fn canonical_keys_keep_dotted_quoted_and_template_parts_whole() {
     use crate::catalog::{key_path, key_text, parse_key};
     for (key, parts) in [
@@ -1215,6 +1330,36 @@ fn dangling_and_credential_symlinks_are_rejected() {
     let credentials = fixture.write("auth.json", "{}");
     symlink(credentials, fixture.path("config.toml")).unwrap();
     assert!(Snapshot::load(fixture.path("config.toml"), fixture.path("state")).is_err());
+}
+
+#[test]
+fn registration_conflict_preserves_the_existing_profiles_in_memory_and_on_disk() {
+    let fixture = Fixture::new();
+    let mut first = fixture.profiles();
+    let mut stale = fixture.profiles();
+    let registry = fixture.path("registry/profiles.toml");
+    let names_before: Vec<_> = stale
+        .items
+        .iter()
+        .map(|profile| profile.name.clone())
+        .collect();
+
+    first
+        .add("Work".into(), Provider::Codex, fixture.path("work"))
+        .unwrap();
+    let saved = fs::read(&registry).unwrap();
+    assert!(
+        stale
+            .add("Extra".into(), Provider::Codex, fixture.path("extra"))
+            .is_err()
+    );
+    let names_after: Vec<_> = stale
+        .items
+        .iter()
+        .map(|profile| profile.name.clone())
+        .collect();
+    assert_eq!(names_after, names_before);
+    assert_eq!(fs::read(&registry).unwrap(), saved);
 }
 
 #[test]
