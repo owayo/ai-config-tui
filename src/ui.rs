@@ -726,23 +726,46 @@ fn draw_editor(frame: &mut Frame, editor: &mut Editor, area: Rect) {
     if column >= editor.left + area.width as usize {
         editor.left = column + 1 - area.width as usize;
     }
+    // Paragraph::scroll は列を u16 で受け取り、全角文字の途中からは描けない (文字全体を
+    // 描いて 1 列ずれる)。表示する列の範囲を行ごとに切り出し、左端にかかった全角文字の
+    // 残りは空白にする。
     let text = editor
         .lines
         .iter()
         .skip(editor.top)
         .take(area.height as usize)
-        .map(|line| Line::from(safe(&line.replace('\t', "    "))))
+        .map(|line| {
+            Line::from(visible_columns(
+                &safe(&line.replace('\t', "    ")),
+                editor.left,
+                area.width as usize,
+            ))
+        })
         .collect::<Vec<_>>();
-    frame.render_widget(
-        Paragraph::new(text)
-            .scroll((0, editor.left.min(u16::MAX as usize) as u16))
-            .style(Style::default().fg(TEXT)),
-        area,
-    );
+    frame.render_widget(Paragraph::new(text).style(Style::default().fg(TEXT)), area);
     frame.set_cursor_position((
         area.x + (column - editor.left) as u16,
         area.y + (editor.row - editor.top) as u16,
     ));
+}
+
+/// 行のうち、表示幅で `left` から `width` 列ぶんを切り出す。
+fn visible_columns(line: &str, left: usize, width: usize) -> String {
+    let mut column = 0;
+    let mut visible = String::new();
+    for character in line.chars() {
+        if column >= left + width {
+            break;
+        }
+        let size = unicode_width::UnicodeWidthChar::width(character).unwrap_or(0);
+        if column >= left {
+            visible.push(character);
+        } else if column + size > left {
+            visible.extend(std::iter::repeat_n(' ', column + size - left));
+        }
+        column += size;
+    }
+    visible
 }
 
 fn popup(area: Rect, percent: u16, height: u16) -> Rect {

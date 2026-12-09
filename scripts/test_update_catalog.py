@@ -6,13 +6,16 @@ from typing import ClassVar
 
 from update_catalog import (
     CONFIRMED_RETIRED_MESSAGE,
+    RETIRED_MESSAGE,
     apply_confirmed,
     apply_feature_stages,
+    apply_supplement,
     check_keys,
     claude_entries,
     codex_entries,
     default_literal,
     documented_parts,
+    dropped,
     feature_aliases,
     feature_stages,
     format_key,
@@ -563,6 +566,22 @@ class ClaudeReferenceTests(unittest.TestCase):
             '  * `"custom:<slug>"` or `"custom:<plugin-name>:<slug>"`: a custom theme\n'
             '* **Default**: `"dark"`\n'
         ),
+        # Type 行は「string」だけで、値の箇条がすべての値を挙げる書き方。
+        "desktopMcpServersListScope": (
+            "* **Scope**: [`Managed`](#scopes). Set it in each source\n"
+            "* **Type**: string\n"
+            '  * `"code"`: both lists, in local Code tab sessions\n'
+            '  * `"all"`: both lists, also in Chat and Cowork\n'
+            '  * `"off"`: the denylist only\n'
+            '* **Default**: unset, which counts as `"code"`\n'
+        ),
+        "fixtureOpenNames": (
+            "* **Scope**: [`Any file`](#scopes)\n"
+            "* **Type**: string, or any other name\n"
+            '  * `"first"`: the first name\n'
+            '  * `"second"`: the second name\n'
+            '* **Default**: `"first"`\n'
+        ),
         "allowClaudeInChromeWithManagedMcp": (
             "* **Scope**: [`Managed`](#scopes), from the device's own managed"
             " settings only: a system `managed-settings.json` file. Claude Code"
@@ -653,6 +672,18 @@ class ClaudeReferenceTests(unittest.TestCase):
             entries["viewMode"]["choices"], ["default", "verbose", "focus"]
         )
         self.assertEqual(entries["otelHeadersHelper"]["kind"], "string")
+
+    def test_value_bullets_close_the_choices_without_one_of_wording(self):
+        """値の箇条で列挙した型は、Type 行に「one of」がなくても自由入力を出さない。"""
+        entries = self.entries()
+        scope = entries["desktopMcpServersListScope"]
+        self.assertEqual(scope["kind"], "string")
+        self.assertEqual(scope["choices"], ["code", "all", "off"])
+        self.assertFalse(scope["custom"])
+        self.assertEqual(scope["default"], "未指定")
+        # Type 行が他の値も受け付けると書いていれば、自由入力を残す。
+        self.assertEqual(entries["fixtureOpenNames"]["choices"], ["first", "second"])
+        self.assertTrue(entries["fixtureOpenNames"]["custom"])
 
     def test_scopes_keep_paths_and_fall_back_to_the_settings_index(self):
         """パスの中の「.」で適用範囲を切らず、Scope の箇条がなければ索引の列を使う。"""
@@ -1075,12 +1106,181 @@ class StatusTests(unittest.TestCase):
                     {"claude": [entry("present")], "codex": []}, {}, confirmed
                 )
 
+    def test_supplement_adds_aliases_and_settings_outside_the_reference_headings(self):
+        """別名は正規のキーの定義を引き継ぎ、見出しのない設定は同じ規則で型を読む。"""
+        mode = metadata("disableAutoMode", 'the string "disable"', "Any file", "u")
+        mode.update(kind="string", choices=["disable"], custom=False)
+        market = metadata("strictKnownMarketplaces", "array", "Managed", "u")
+        market["read_only"] = "管理者専用の設定です。"
+        base = {"source": "https://code.claude.com/docs/en/x", "verified_in": "1.0"}
+
+        def catalog():
+            return {"claude": [dict(mode), dict(market)], "codex": []}
+
+        supplement = {
+            "claude": {
+                "aliases": {
+                    "permissions.disableAutoMode": {
+                        **base,
+                        "alias_of": "disableAutoMode",
+                    },
+                    "allowedMarketplaces": {
+                        **base,
+                        "alias_of": "strictKnownMarketplaces",
+                    },
+                },
+                "settings": {
+                    "desktopOnly": {
+                        **base,
+                        "type_name": "Boolean. Use the JSON Boolean true.",
+                        "scope": "Managed",
+                    }
+                },
+            }
+        }
+        result = catalog()
+        apply_supplement(result, supplement)
+        items = {item["key"]: item for item in result["claude"]}
+        alias = items["permissions.disableAutoMode"]
+        self.assertEqual(alias["alias_of"], "disableAutoMode")
+        self.assertEqual((alias["kind"], alias["choices"]), ("string", ["disable"]))
+        self.assertEqual(alias["source"], base["source"])
+        self.assertNotIn("alias_of", items["disableAutoMode"])
+        self.assertEqual(
+            items["allowedMarketplaces"]["read_only"], "管理者専用の設定です。"
+        )
+        desktop = items["desktopOnly"]
+        self.assertEqual((desktop["kind"], desktop["choices"]), ("bool", [True, False]))
+        self.assertEqual(desktop["default"], "未指定")
+        self.assertIn("管理者専用", desktop["read_only"])
+        self.assertNotIn("alias_of", desktop)
+        broken = [
+            # 資料の見出しに載ったキーは、補足から外すまで生成を止める。
+            {"aliases": {"disableAutoMode": {**base, "alias_of": "disableAutoMode"}}},
+            # 正規のキーがない別名と、別名の別名は受け付けない。
+            {"aliases": {"gone": {**base, "alias_of": "missing"}}},
+            {
+                "aliases": {
+                    "first": {**base, "alias_of": "disableAutoMode"},
+                    "second": {**base, "alias_of": "first"},
+                }
+            },
+            # 公式サイト以外の出典や、確認した版のない記録は不正。
+            {"aliases": {"x": {**base, "alias_of": "disableAutoMode", "source": "u"}}},
+            {"settings": {"y": {"source": base["source"], "type_name": "string"}}},
+        ]
+        for records in broken:
+            with self.subTest(records=records), self.assertRaises(ValueError):
+                apply_supplement(catalog(), {"claude": records})
+
+    def test_confirmed_deprecation_makes_a_documented_removal_editable_again(self):
+        """資料で廃止とされた項目も、確かめた非推奨なら編集できる。管理者専用は除く。"""
+        record = {
+            "status": "deprecated",
+            "reason": "まだ読まれますが非推奨です。",
+            "evidence": "https://example.com/changelog#1",
+            "verified_in": "1.0.0",
+        }
+        user = metadata("userKey", "boolean", "Any file", "https://example.com/#user")
+        managed = metadata("managedKey", "boolean", "Managed", "https://example.com/#m")
+        for item in (user, managed):
+            item.update(retired=True, read_only=RETIRED_MESSAGE)
+        catalog = {"claude": [user, managed], "codex": []}
+        apply_confirmed(
+            catalog, {}, {"claude": {"userKey": record, "managedKey": record}}
+        )
+        for item in (user, managed):
+            self.assertTrue(item["deprecated"])
+            self.assertFalse(item["retired"])
+        self.assertIsNone(user["read_only"])
+        self.assertIn("管理者専用", managed["read_only"])
+
+    def test_requirements_only_flags_and_rejected_choices_keep_their_definitions(self):
+        """requirements専用は参照表示にし、実装が受け付けない候補は新規選択から外す。"""
+        base = {
+            "reason": "管理者が指定します。",
+            "evidence": "https://example.com/source#L1",
+            "verified_in": "1.0.0",
+        }
+
+        def catalog():
+            return {
+                "claude": [],
+                "codex": [
+                    entry("features.admin_only", choices=[True, False], default="true"),
+                    entry("hooks.End.onFailure", choices=["continue", "block"]),
+                    entry("typed", choices=[True, 1, "1"]),
+                ],
+            }
+
+        result = catalog()
+        apply_confirmed(
+            result,
+            {},
+            {
+                "codex": {
+                    "features.admin_only": {**base, "access": "requirements_only"},
+                    "hooks.End.onFailure": {**base, "remove_choices": ["block"]},
+                    "typed": {**base, "remove_choices": [1]},
+                }
+            },
+        )
+        items = {item["key"]: item for item in result["codex"]}
+        admin = items["features.admin_only"]
+        self.assertEqual(admin["read_only"], "管理者が指定します。")
+        self.assertFalse(admin["retired"] or admin["deprecated"])
+        self.assertEqual((admin["default"], admin["choices"]), ("true", [True, False]))
+        self.assertNotIn("status_source", admin)
+        self.assertEqual(items["hooks.End.onFailure"]["choices"], ["continue"])
+        # true と 1 は別の候補として扱う。
+        self.assertEqual(items["typed"]["choices"], [True, "1"])
+        for record in [
+            {**base, "access": "user_only"},
+            {**base, "remove_choices": []},
+            # 外す候補が定義から消えていたら、黙って通さず点検し直す。
+            {**base, "remove_choices": ["missing"]},
+            # 状態・参照表示・外す候補のどれも無い記録は不正。
+            base,
+        ]:
+            with self.subTest(record=record), self.assertRaises(ValueError):
+                apply_confirmed(
+                    catalog(), {}, {"codex": {"hooks.End.onFailure": record}}
+                )
+        # 資料から消えた定義を引き継ぐのは、廃止・非推奨と確かめた項目だけ。
+        with self.assertRaises(ValueError):
+            apply_confirmed(
+                {"claude": [], "codex": []},
+                {"codex": [entry("gone", choices=[])]},
+                {"codex": {"gone": {**base, "access": "requirements_only"}}},
+            )
+
     def test_revived_settings_are_reported(self):
         """前回は廃止だった項目が現役に戻ったら、点検で気づけるように知らせる。"""
         previous = {"claude": [entry("back", retired=True)], "codex": []}
         catalog = {"claude": [entry("back"), entry("other")], "codex": []}
         self.assertEqual(len(revived(catalog, previous)), 1)
         self.assertIn("claude.back", revived(catalog, previous)[0])
+
+    def test_settings_missing_from_the_sources_are_reported(self):
+        """資料から消えた項目を黙って落とさず、廃止の根拠を確かめる手順と共に知らせる。"""
+        previous = {
+            "claude": [entry("kept"), entry("gone")],
+            "codex": [entry("tools.old"), entry("legacy", retired=True)],
+        }
+        catalog = {"claude": [entry("kept"), entry("new")], "codex": []}
+        preserve_legacy(catalog, previous)
+        lines = dropped(catalog, previous)
+        # 廃止済みとして引き継いだ項目は消えていないので知らせない。
+        self.assertEqual(
+            [line for line in lines if line.startswith("注意:")],
+            [
+                "注意: 公式資料から消えた項目があります: claude.gone",
+                "注意: 公式資料から消えた項目があります: codex.tools.old",
+            ],
+        )
+        self.assertIn("confirmed-status.json", lines[-1])
+        self.assertEqual(dropped(catalog, catalog), [])
+        self.assertEqual(dropped(catalog, {}), [])
 
 
 if __name__ == "__main__":

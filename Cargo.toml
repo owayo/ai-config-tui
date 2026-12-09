@@ -14,8 +14,8 @@ categories = ["command-line-utilities", "config"]
 readme-languages = ["ja"]
 
 [dependencies]
-anyhow = "1.0.104"
-clap = { version = "4.6.7", features = ["derive"] }
+anyhow = "1.0.105"
+clap = { version = "4.6.10", features = ["derive"] }
 crossterm = "0.29"
 dirs = "7.0.0"
 ratatui = { version = "0.30.2", features = ["unstable-rendered-line-info"] }
@@ -23,7 +23,7 @@ serde = { version = "1.0.229", features = ["derive"] }
 serde_json = { version = "1.0.154", features = ["preserve_order", "arbitrary_precision"] }
 similar = "3.2.1"
 tempfile = "3.27.0"
-toml_edit = { version = "0.25.19", features = ["serde"] }
+toml_edit = { version = "0.25.21", features = ["serde"] }
 unicode-width = "0.2.3"
 
 [target.'cfg(unix)'.dependencies]

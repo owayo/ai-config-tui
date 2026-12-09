@@ -6,7 +6,7 @@ use tempfile::{TempDir, tempdir};
 
 use crate::{
     app::{App, Focus, Loaded, Modal},
-    document::{Config, Parsed, parse},
+    document::{self, Config, Parsed, parse},
     editor::Editor,
     fields,
     profile::{Profile, ProfileOrigin, Profiles, Provider, expand_path},
@@ -1439,6 +1439,271 @@ fn editor_cursor_counts_the_visible_replacement_for_control_characters() {
 }
 
 #[test]
+fn editor_moves_across_lines_and_joins_or_splits_them_at_the_edges() {
+    // 全体編集の複数行の操作。行の端の左右は前後の行へ移り、上下とページ移動は
+    // 行の範囲と行の長さに収まる。
+    let mut editor = Editor::new("[tui]\nalternate_screen = true\n# 末尾");
+    assert_eq!((editor.row, editor.col), (0, 0));
+    editor.handle(key(KeyCode::End), true);
+    editor.handle(key(KeyCode::Right), true);
+    assert_eq!((editor.row, editor.col), (1, 0));
+    editor.handle(key(KeyCode::Left), true);
+    assert_eq!((editor.row, editor.col), (0, 5));
+    editor.handle(key(KeyCode::Down), true);
+    editor.handle(key(KeyCode::End), true);
+    assert_eq!((editor.row, editor.col), (1, 23));
+    editor.handle(key(KeyCode::Down), true);
+    assert_eq!((editor.row, editor.col), (2, 4));
+    editor.handle(key(KeyCode::Down), true);
+    editor.handle(key(KeyCode::PageDown), true);
+    assert_eq!((editor.row, editor.col), (2, 4));
+    editor.handle(key(KeyCode::PageUp), true);
+    assert_eq!((editor.row, editor.col), (0, 4));
+    editor.handle(KeyEvent::new(KeyCode::End, KeyModifiers::CONTROL), true);
+    assert_eq!((editor.row, editor.col), (2, 4));
+    editor.handle(KeyEvent::new(KeyCode::Home, KeyModifiers::CONTROL), true);
+    assert_eq!((editor.row, editor.col), (0, 0));
+
+    // 行末のEnterで行を分け、行頭のBackspaceと行末のDeleteで行をつなぐ。
+    editor.handle(key(KeyCode::End), true);
+    editor.handle(key(KeyCode::Enter), true);
+    assert_eq!(
+        editor.lines,
+        ["[tui]", "", "alternate_screen = true", "# 末尾"]
+    );
+    assert_eq!((editor.row, editor.col), (1, 0));
+    editor.handle(key(KeyCode::Backspace), true);
+    assert_eq!((editor.row, editor.col), (0, 5));
+    editor.handle(key(KeyCode::Delete), true);
+    assert_eq!(editor.lines, ["[tui]alternate_screen = true", "# 末尾"]);
+    editor.handle(key(KeyCode::Enter), true);
+    assert_eq!(editor.text(), "[tui]\nalternate_screen = true\n# 末尾");
+    // 最終行の末尾のDeleteと先頭行の行頭のBackspaceは、何も消さない。
+    editor.handle(KeyEvent::new(KeyCode::End, KeyModifiers::CONTROL), true);
+    editor.handle(key(KeyCode::Delete), true);
+    editor.handle(KeyEvent::new(KeyCode::Home, KeyModifiers::CONTROL), true);
+    editor.handle(key(KeyCode::Backspace), true);
+    editor.handle(key(KeyCode::Left), true);
+    assert_eq!(editor.text(), "[tui]\nalternate_screen = true\n# 末尾");
+    assert_eq!((editor.row, editor.col), (0, 0));
+
+    // 1行の入力欄では、Enterで改行を入れない。Tabは空白2つを入れる。
+    let mut single = Editor::new("model");
+    single.handle(key(KeyCode::Enter), false);
+    single.handle(key(KeyCode::Tab), false);
+    assert_eq!(single.lines, ["model  "]);
+}
+
+#[test]
+fn multiline_paste_splits_the_current_line_once_and_keeps_the_tail() {
+    // 行の途中に複数行を貼ると、カーソルの後ろの文字は最後の行の末尾に付く。
+    let mut editor = Editor::new("[tui]\nab日cd\n# end");
+    editor.handle(key(KeyCode::Down), true);
+    editor.handle(key(KeyCode::Right), true);
+    editor.handle(key(KeyCode::Right), true);
+    editor.handle(key(KeyCode::Right), true);
+    editor.insert("1\n二\r\n3", true);
+    assert_eq!(editor.lines, ["[tui]", "ab日1", "二", "3cd", "# end"]);
+    assert_eq!((editor.row, editor.col), (3, 1));
+    // 末尾が改行なら、カーソルは新しい行の先頭に来る。
+    editor.insert("x\n", true);
+    assert_eq!(editor.lines, ["[tui]", "ab日1", "二", "3x", "cd", "# end"]);
+    assert_eq!((editor.row, editor.col), (4, 0));
+    // 1行の入力欄では改行を取り除いてつなぐ。
+    let mut single = Editor::new("ab");
+    single.handle(key(KeyCode::Left), false);
+    single.insert("1\n2", false);
+    assert_eq!((single.text().as_str(), single.col), ("a12b", 3));
+}
+
+#[test]
+fn editor_scrolling_keeps_the_cursor_right_after_wide_characters_and_long_lines() {
+    // 横にスクロールしても、カーソルの左には直前の文字が表示される。全角文字の途中から
+    // 描けないことや、u16を超える列でずれないことを確かめる。
+    for (text, last) in [
+        ("あ".repeat(60), "あ"),
+        (format!("a{}", "あ".repeat(60)), "あ"),
+        (format!("{}Z", "a".repeat(70_000)), "Z"),
+    ] {
+        let fixture = Fixture::new();
+        let mut app = fixture.app();
+        app.handle_key(key(KeyCode::Char('E')));
+        let Some(Modal::Edit { editor, .. }) = &mut app.modal else {
+            panic!("expected editor")
+        };
+        *editor = Editor::new(&text);
+        let mut terminal = Terminal::new(TestBackend::new(61, 16)).unwrap();
+        terminal.draw(|frame| ui::draw(frame, &mut app)).unwrap();
+        let cursor = terminal.get_cursor_position().unwrap();
+        let buffer = terminal.backend().buffer();
+        let width = unicode_width::UnicodeWidthStr::width(last) as u16;
+        assert_eq!(buffer[(cursor.x - width, cursor.y)].symbol(), last);
+        assert_eq!(buffer[(cursor.x, cursor.y)].symbol(), " ");
+    }
+}
+
+#[test]
+fn secrets_inside_values_that_are_not_split_into_rows_are_masked() {
+    // 一覧が子の行に分けない値 (子の定義がないオブジェクト、配列、テーブルの配列) の中の
+    // 秘密情報も、hを押すまで伏せる。
+    for (profile, file, text, name) in [
+        (
+            "Claude · Default",
+            ".claude/settings.json",
+            r#"{"hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"http","url":"https://hooks.example.com/pre","headers":{"Authorization":"Bearer hidden123"}}]}]}}"#,
+            "hooks",
+        ),
+        (
+            "Claude · Default",
+            ".claude/settings.json",
+            r#"{"myService":{"apiKey":"hidden123"}}"#,
+            "myService",
+        ),
+        (
+            "Codex · Default",
+            ".codex/config.toml",
+            "[[custom.servers]]\nname = 'a'\ntoken = 'hidden123'\n",
+            "custom.servers",
+        ),
+        (
+            "Codex · Default",
+            ".codex/config.toml",
+            "servers = [{ name = 'a', api_key = 'hidden123' }]\n",
+            "servers",
+        ),
+    ] {
+        let fixture = Fixture::new();
+        fixture.write(file, text);
+        let mut app = App::new(
+            fixture.profiles(),
+            fixture.directory.path().to_owned(),
+            Some(profile),
+        )
+        .unwrap();
+        app.focus = Focus::Settings;
+        let rows = app.rows();
+        let index = rows
+            .iter()
+            .position(|field| field.key() == name)
+            .unwrap_or_else(|| panic!("{name}"));
+        assert!(rows[index].sensitive, "{name}");
+        app.table_state.select(Some(index));
+        let mut terminal = Terminal::new(TestBackend::new(180, 45)).unwrap();
+        terminal.draw(|frame| ui::draw(frame, &mut app)).unwrap();
+        assert!(!screen_text(&terminal).contains("hidden123"), "{name}");
+    }
+}
+
+#[test]
+fn crlf_files_keep_their_line_endings_in_item_and_whole_document_edits() {
+    // 改行がすべてCRLFのファイルは、1項目の変更でも全体編集でもCRLFのまま保つ。
+    let fixture = Fixture::new();
+    let original = "model = 'a' # keep\r\nweb_search = 'cached'\r\n";
+    let mut config = fixture.config(Provider::Codex, original);
+    config
+        .set(&path(&["approval_policy"]), "never", true)
+        .unwrap();
+    assert!(config.text.starts_with(original), "{:?}", config.text);
+    assert!(document::uses_crlf(&config.text), "{:?}", config.text);
+    let mut json = fixture.config(Provider::Claude, "{\r\n  \"model\": \"a\"\r\n}\r\n");
+    json.set(&path(&["language"]), "Japanese", true).unwrap();
+    assert!(document::uses_crlf(&json.text), "{:?}", json.text);
+
+    // 全体編集で行末に追記しても、CRの後ろに入らず構文が壊れない。
+    fixture.write(".codex/config.toml", original);
+    let mut app = App::new(
+        fixture.profiles(),
+        fixture.directory.path().to_owned(),
+        Some("Codex · Default"),
+    )
+    .unwrap();
+    app.handle_key(key(KeyCode::Char('E')));
+    app.handle_key(key(KeyCode::End));
+    for character in " # note".chars() {
+        app.handle_key(key(KeyCode::Char(character)));
+    }
+    app.handle_key(control('s'));
+    assert!(app.modal.is_none());
+    assert_eq!(
+        app.config().unwrap().text,
+        "model = 'a' # keep # note\r\nweb_search = 'cached'\r\n"
+    );
+
+    // 改行が混在するファイルは、変えずに反映しても変更にならない。
+    fixture.write(".codex/config.toml", "a = 1\r\nb = 2\n");
+    let mut app = App::new(
+        fixture.profiles(),
+        fixture.directory.path().to_owned(),
+        Some("Codex · Default"),
+    )
+    .unwrap();
+    app.handle_key(key(KeyCode::Char('E')));
+    app.handle_key(control('s'));
+    assert!(app.modal.is_none());
+    assert!(!app.config().unwrap().dirty());
+}
+
+#[test]
+fn json_syntax_errors_count_columns_in_characters_like_toml() {
+    let ascii = parse(Provider::Claude, "{\n\"ab\": ]}")
+        .err()
+        .unwrap()
+        .to_string();
+    let wide = parse(Provider::Claude, "{\n\"設定\": ]}")
+        .err()
+        .unwrap()
+        .to_string();
+    assert_eq!(ascii, wide);
+    assert!(ascii.contains("2行"), "{ascii}");
+}
+
+#[test]
+fn undo_history_keeps_only_the_latest_thirty_edits() {
+    // 取り消せるのは直近の30回まで。それより古い状態には戻らず、取り消し切った後も
+    // 未保存の変更として残る。
+    let fixture = Fixture::new();
+    let mut config = fixture.config(Provider::Codex, "model = 'base'\n");
+    for index in 1..=31 {
+        config
+            .set(&path(&["model"]), &format!("edit-{index}"), true)
+            .unwrap();
+    }
+    assert!(config.text.contains("\"edit-31\""), "{}", config.text);
+    for _ in 0..30 {
+        assert!(config.undo());
+    }
+    assert!(!config.undo());
+    assert!(config.text.contains("\"edit-1\""), "{}", config.text);
+    assert!(config.dirty());
+}
+
+#[test]
+fn editor_line_shortcuts_cut_at_character_boundaries() {
+    // Ctrl+K はカーソルから行末まで、Ctrl+U は行頭からカーソルまでを消す。
+    // 日本語の途中でもバイト位置ではなく文字の境界で切る。
+    let mut editor = Editor::new("日本語の設定");
+    assert_eq!(editor.col, 6);
+    editor.handle(control('a'), false);
+    editor.handle(key(KeyCode::Right), false);
+    editor.handle(key(KeyCode::Right), false);
+    editor.handle(control('k'), false);
+    assert_eq!(editor.text(), "日本");
+    editor.insert("の設定", false);
+    assert_eq!(editor.col, 5);
+    editor.handle(key(KeyCode::Left), false);
+    editor.handle(key(KeyCode::Left), false);
+    editor.handle(key(KeyCode::Left), false);
+    editor.handle(control('u'), false);
+    assert_eq!(editor.text(), "の設定");
+    assert_eq!(editor.col, 0);
+    editor.handle(control('e'), false);
+    assert_eq!(editor.col, 3);
+    editor.handle(key(KeyCode::Delete), false);
+    editor.handle(key(KeyCode::Right), false);
+    assert_eq!((editor.text().as_str(), editor.col), ("の設定", 3));
+}
+
+#[test]
 fn app_preserves_drafts_across_profiles_and_requires_confirmation_to_save_or_quit() {
     let fixture = Fixture::new();
     let mut app = fixture.app();
@@ -1549,7 +1814,7 @@ fn setting_names_and_explanations_are_searchable_and_render_without_writing_conf
         .find(|field| field.key() == "autoCompactEnabled")
         .unwrap();
     assert_eq!(field.label, "会話の自動圧縮");
-    assert!(field.description.contains("コンテキストの上限"));
+    assert!(field.description.contains("自動圧縮のしきい値"));
     assert!(field.value.is_none());
     assert!(!app.config().unwrap().dirty());
 
@@ -1568,7 +1833,7 @@ fn setting_names_and_explanations_are_searchable_and_render_without_writing_conf
     }
     assert!(screen.contains("autoCompactEnabled"), "{screen}");
     assert!(screen.contains("会話の自動圧縮"), "{screen}");
-    assert!(screen.contains("コンテキストの上限"), "{screen}");
+    assert!(screen.contains("自動圧縮のしきい値"), "{screen}");
     assert!(!screen.contains("公式リファレンスに記載されている設定です。"));
 
     app.query.clear();
@@ -1629,6 +1894,146 @@ fn localized_help_matches_official_keys_and_unknown_children_do_not_borrow_paren
 }
 
 #[test]
+fn documented_aliases_appear_only_when_set_and_keep_their_own_path() {
+    // 公式資料が認める別名は、未設定なら一覧に出さない (正規のキーの行で設定する)。
+    // ファイルにあれば正規のキーと同じ型・候補で表示し、別名のパスのまま編集する。
+    let fixture = Fixture::new();
+    let app = fixture.app();
+    let rows = app.rows();
+    for alias in [
+        "permissions.disableAutoMode",
+        "additionalMarketplaces",
+        "allowedMarketplaces",
+    ] {
+        assert!(!rows.iter().any(|field| field.key() == alias), "{alias}");
+    }
+    assert!(rows.iter().any(|field| field.key() == "disableAutoMode"));
+    // 関連ページだけにある管理者用の設定は、未設定でも参照表示にする。
+    let desktop = rows
+        .iter()
+        .find(|field| field.key() == "disableSshSavedPasswords")
+        .unwrap();
+    assert!(desktop.read_only.is_some());
+    assert_eq!(desktop.label, "SSHのパスワード保存の禁止");
+
+    fixture.write(
+        ".claude/settings.json",
+        r#"{"permissions":{"allow":["Read"],"disableAutoMode":"disable"},"additionalMarketplaces":{"team":{"source":{"source":"github","repo":"example/plugins"}}},"allowedMarketplaces":[]}"#,
+    );
+    let mut app = fixture.app();
+    app.focus = Focus::Settings;
+    let rows = app.rows();
+    let alias = rows
+        .iter()
+        .find(|field| field.key() == "permissions.disableAutoMode")
+        .unwrap();
+    assert_eq!(alias.alias_of, Some("disableAutoMode"));
+    assert_eq!(alias.choices, vec![serde_json::json!("disable")]);
+    assert!(alias.read_only.is_none());
+    assert!(alias.description.contains("permissions"));
+    let marketplaces = rows
+        .iter()
+        .find(|field| field.key() == "additionalMarketplaces")
+        .unwrap();
+    assert!(marketplaces.label.contains("別名"));
+    assert!(marketplaces.read_only.is_none());
+    // 管理者専用の正規のキーの別名は、別名も参照表示にする。
+    let allowed = rows
+        .iter()
+        .find(|field| field.key() == "allowedMarketplaces")
+        .unwrap();
+    assert!(allowed.read_only.is_some());
+
+    // 別名を未設定に戻すと別名のキーだけを消し、正規のキーを書き足さない。
+    let index = rows
+        .iter()
+        .position(|field| field.key() == "permissions.disableAutoMode")
+        .unwrap();
+    app.table_state.select(Some(index));
+    app.handle_key(key(KeyCode::Char('d')));
+    app.handle_key(key(KeyCode::Char('y')));
+    let text = app.config().unwrap().text.clone();
+    assert!(!text.contains("disableAutoMode"), "{text}");
+    assert!(text.contains("additionalMarketplaces") && text.contains("\"Read\""));
+    assert!(
+        !app.rows()
+            .iter()
+            .any(|field| field.key() == "permissions.disableAutoMode")
+    );
+    assert!(app.config_mut().unwrap().undo());
+    assert!(
+        app.rows()
+            .iter()
+            .any(|field| field.key() == "permissions.disableAutoMode")
+    );
+}
+
+#[test]
+fn common_settings_show_the_curated_names_and_descriptions() {
+    // よく使う設定 (プリセット) にも、同梱の日本語の説明の名前と説明を表示する。
+    // プリセットの固定の文言が優先されると、点検で直した説明が画面に出ない。
+    let text: serde_json::Value =
+        serde_json::from_str(include_str!("../data/settings-help.ja.json")).unwrap();
+    let fixture = Fixture::new();
+    for (provider, name, empty) in [
+        (Provider::Claude, "claude", "{}\n"),
+        (Provider::Codex, "codex", ""),
+    ] {
+        let config = fixture.config(provider, empty);
+        let mut checked = 0;
+        for field in fields::fields(&config) {
+            let help = &text[name][field.key()];
+            if help.is_null() {
+                continue;
+            }
+            assert_eq!(field.label, help["label"].as_str().unwrap(), "{name}");
+            assert_eq!(
+                field.description,
+                help["description"].as_str().unwrap(),
+                "{name}: {}",
+                field.key()
+            );
+            checked += 1;
+        }
+        assert_eq!(
+            checked,
+            text[name].as_object().unwrap().len() - hidden(provider)
+        );
+    }
+    let config = fixture.config(Provider::Claude, "{}\n");
+    let effort = fields::fields(&config)
+        .into_iter()
+        .find(|field| field.key() == "effortLevel")
+        .unwrap();
+    assert_eq!(effort.label, "既定の推論レベル");
+    assert!(effort.common);
+    assert_eq!(effort.suggestions, "low / medium / high / xhigh");
+    let config = fixture.config(Provider::Codex, "");
+    let approval = fields::fields(&config)
+        .into_iter()
+        .find(|field| field.key() == "approval_policy")
+        .unwrap();
+    assert!(approval.description.contains("untrusted"));
+
+    // 未設定の廃止・非推奨の項目と別名は一覧に出ないので、照合の数から除く。
+    fn hidden(provider: Provider) -> usize {
+        let text: serde_json::Value =
+            serde_json::from_str(include_str!("../data/settings-help.ja.json")).unwrap();
+        let name = match provider {
+            Provider::Claude => "claude",
+            Provider::Codex => "codex",
+        };
+        crate::catalog::entries(provider)
+            .iter()
+            .filter(|entry| {
+                (entry.retired || entry.deprecated || entry.alias_of.is_some())
+                    && !text[name][entry.key.as_str()].is_null()
+            })
+            .count()
+    }
+}
+
+#[test]
 fn official_catalog_includes_unset_settings_scopes_and_models_without_creating_files() {
     let fixture = Fixture::new();
     let mut app = fixture.app();
@@ -1636,7 +2041,8 @@ fn official_catalog_includes_unset_settings_scopes_and_models_without_creating_f
         app.rows().iter().filter(|field| !field.group).count(),
         crate::catalog::entries(Provider::Claude)
             .iter()
-            .filter(|entry| !entry.retired && !entry.deprecated)
+            // 廃止・非推奨と別名は、ファイルに値があるときだけ表示する。
+            .filter(|entry| !entry.retired && !entry.deprecated && entry.alias_of.is_none())
             .count(),
     );
     for name in [
@@ -1754,7 +2160,8 @@ fn settings_are_grouped_parent_first_for_both_providers() {
         rows.iter().filter(|field| !field.group).count(),
         crate::catalog::entries(Provider::Claude)
             .iter()
-            .filter(|entry| !entry.retired && !entry.deprecated)
+            // 廃止・非推奨と別名は、ファイルに値があるときだけ表示する。
+            .filter(|entry| !entry.retired && !entry.deprecated && entry.alias_of.is_none())
             .count()
     );
 

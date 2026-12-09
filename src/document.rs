@@ -76,6 +76,13 @@ impl Config {
     }
 
     pub fn replace(&mut self, text: String) -> Result<()> {
+        // 書き出し (serde_json・toml_edit) と全体編集は LF で行を分ける。改行がすべて
+        // CRLF のファイルでは、触っていない行の改行まで書き換えないよう CRLF に戻す。
+        let text = if uses_crlf(&self.text) {
+            text.replace("\r\n", "\n").replace('\n', "\r\n")
+        } else {
+            text
+        };
         let parsed = parse(self.provider, &text)?;
         if text == self.text {
             return Ok(());
@@ -111,7 +118,7 @@ impl Config {
                 let value = if plain_string {
                     Json::String(value.into())
                 } else {
-                    serde_json::from_str(value).map_err(json_error)?
+                    serde_json::from_str(value).map_err(|error| json_error(value, error))?
                 };
                 set_json(root, path, Some(value))?;
             }
@@ -181,10 +188,16 @@ impl Config {
     }
 }
 
+/// 改行がすべて CRLF か。改行のない文や、LF が混ざる文では false。
+pub fn uses_crlf(text: &str) -> bool {
+    text.contains("\r\n") && text.matches('\n').count() == text.matches("\r\n").count()
+}
+
 pub fn parse(provider: Provider, text: &str) -> Result<Parsed> {
     match provider {
         Provider::Claude => {
-            let value: Json = serde_json::from_str(text).map_err(json_error)?;
+            let value: Json =
+                serde_json::from_str(text).map_err(|error| json_error(text, error))?;
             ensure!(
                 value.is_object(),
                 "JSONの最上位はオブジェクトにしてください"
@@ -214,12 +227,16 @@ pub fn parse(provider: Provider, text: &str) -> Result<Parsed> {
     }
 }
 
-fn json_error(error: serde_json::Error) -> anyhow::Error {
-    anyhow::anyhow!(
-        "JSONの構文が不正です（{}行 {}列）",
-        error.line(),
-        error.column()
-    )
+/// serde_json の列は行頭からのバイト数なので、TOML と同じく文字数に直す。
+fn json_error(text: &str, error: serde_json::Error) -> anyhow::Error {
+    let column =
+        text.split('\n')
+            .nth(error.line().saturating_sub(1))
+            .map_or(error.column(), |line| {
+                let end = line.ceil_char_boundary(error.column().min(line.len()));
+                line[..end].chars().count()
+            });
+    anyhow::anyhow!("JSONの構文が不正です（{}行 {column}列）", error.line())
 }
 
 fn render(parsed: &Parsed) -> Result<String> {

@@ -1,12 +1,12 @@
 {
-  "description": "公式の設定表・スキーマの外 (更新履歴、公開版のソース、関連ページ) で確かめた廃止・非推奨の状態。scripts/update_catalog.py が資料の本文や機能フラグの段階より優先して付ける。点検のたびに見直す。",
+  "description": "公式の設定表・スキーマの外 (更新履歴、公開版のソース、関連ページ) で確かめた状態。status は廃止・非推奨、access の requirements_only は管理者の要件で指定する設定 (編集対象のファイルの値は使われない)、remove_choices は実装が受け付けない候補を表す。scripts/update_catalog.py が資料の本文や機能フラグの段階より優先して付ける。点検のたびに見直す。",
   "claude": {
     "subagentStatusLine": {
       "status": "retired",
       "reason": "Claude Code 2.1.323で削除されました。サブエージェントの行は常に既定の表示になり、このキーが残っていても設定ファイルは読み込まれます。",
-      "evidence": "https://github.com/anthropics/claude-code/blob/v2.1.332/CHANGELOG.md#21323",
+      "evidence": "https://github.com/anthropics/claude-code/blob/v2.1.337/CHANGELOG.md#21323",
       "effective_since": "2.1.323",
-      "verified_in": "2.1.332"
+      "verified_in": "2.1.337"
     }
   },
   "codex": {
@@ -14,35 +14,123 @@
       "status": "retired",
       "reason": "Codex 0.169.0で設定から削除され、指定しても無視されます（警告が出ます）。追加の規則は、管理者のrequirements.tomlのguardian_extra_policyで指定します。",
       "evidence": "https://github.com/openai/codex/pull/60646",
+      "see_also": [
+        "https://github.com/openai/codex/blob/e238de1bcd1053af0d24da373a37391f5dd4df63/codex-rs/config/src/strict_config.rs#L360-L362"
+      ],
       "effective_since": "0.169.0",
-      "verified_in": "0.172.0"
+      "verified_in": "0.175.0"
     },
     "auto_review.experimental_policy_template": {
       "status": "retired",
       "reason": "Codex 0.169.0で設定から削除され、指定しても無視されます（警告が出ます）。",
       "evidence": "https://github.com/openai/codex/pull/60646",
+      "see_also": [
+        "https://github.com/openai/codex/blob/e238de1bcd1053af0d24da373a37391f5dd4df63/codex-rs/config/src/strict_config.rs#L357-L359"
+      ],
       "effective_since": "0.169.0",
-      "verified_in": "0.172.0"
+      "verified_in": "0.175.0"
     },
     "profile": {
       "status": "retired",
       "reason": "Codex 0.134.0以降は対応していません。書かれていると、--profileの有無にかかわらず起動時にエラーになります。--profile <名前>と<名前>.config.tomlを使います。",
       "evidence": "https://learn.chatgpt.com/docs/config-file/config-advanced#profiles",
       "see_also": [
-        "https://github.com/openai/codex/blob/3d86e43b075adeba2193ec5c22ac92f55afd82e6/codex-rs/core/src/config/mod.rs#L3664-L3670"
+        "https://github.com/openai/codex/blob/e238de1bcd1053af0d24da373a37391f5dd4df63/codex-rs/core/src/config/mod.rs#L3716-L3722"
       ],
       "effective_since": "0.134.0",
-      "verified_in": "0.172.0"
+      "verified_in": "0.175.0"
     },
     "profiles": {
       "status": "retired",
       "reason": "Codex 0.134.0以降は読み込まれません。--profileで同じ名前を指定すると起動時にエラーになります。設定は<名前>.config.tomlへ移します。",
       "evidence": "https://learn.chatgpt.com/docs/config-file/config-advanced#profiles",
       "see_also": [
-        "https://github.com/openai/codex/blob/3d86e43b075adeba2193ec5c22ac92f55afd82e6/codex-rs/config/src/loader/mod.rs#L307-L329"
+        "https://github.com/openai/codex/blob/e238de1bcd1053af0d24da373a37391f5dd4df63/codex-rs/config/src/loader/mod.rs#L344-L366"
       ],
       "effective_since": "0.134.0",
-      "verified_in": "0.172.0"
+      "verified_in": "0.175.0"
+    },
+    "features.hosted_search_policy": {
+      "status": "retired",
+      "reason": "Codex 0.173.0で削除された機能フラグです。指定しても無視され、起動時に未認識の設定として警告が出ます。--strict-configを付けるとエラーになります。",
+      "evidence": "https://github.com/openai/codex/pull/62808",
+      "see_also": [
+        "https://github.com/openai/codex/blob/e238de1bcd1053af0d24da373a37391f5dd4df63/codex-rs/config/src/strict_config.rs#L174-L216",
+        "https://github.com/openai/codex/blob/e238de1bcd1053af0d24da373a37391f5dd4df63/codex-rs/config/src/strict_config.rs#L340-L344",
+        "https://github.com/openai/codex/blob/e238de1bcd1053af0d24da373a37391f5dd4df63/codex-rs/config/src/loader/layer_io.rs#L193-L218"
+      ],
+      "effective_since": "0.173.0",
+      "verified_in": "0.175.0"
+    },
+    "tools.client_search_provider": {
+      "status": "retired",
+      "reason": "Codex 0.173.0で設定から削除され、指定しても無視されます（起動時に未認識の設定として警告が出ます）。--strict-configを付けるとエラーになります。Web検索は、そのターンで有効なweb_searchの方式で行います。",
+      "evidence": "https://github.com/openai/codex/pull/62808",
+      "see_also": [
+        "https://github.com/openai/codex/blob/e238de1bcd1053af0d24da373a37391f5dd4df63/codex-rs/config/src/config_toml.rs#L720-L730",
+        "https://github.com/openai/codex/blob/e238de1bcd1053af0d24da373a37391f5dd4df63/codex-rs/config/src/strict_config.rs#L268-L287",
+        "https://github.com/openai/codex/blob/e238de1bcd1053af0d24da373a37391f5dd4df63/codex-rs/config/src/strict_config.rs#L340-L344"
+      ],
+      "effective_since": "0.173.0",
+      "verified_in": "0.175.0"
+    },
+    "realtime.voice": {
+      "status": "retired",
+      "reason": "Codex 0.174.0から、指定しても無視されます（警告やエラーは出ません）。声の選択はChatGPTアカウントの設定に保存され、端末UIの音声の選択画面で変更します。",
+      "evidence": "https://github.com/openai/codex/pull/63810",
+      "see_also": [
+        "https://github.com/openai/codex/blob/e238de1bcd1053af0d24da373a37391f5dd4df63/codex-rs/config/src/config_toml.rs#L699-L709",
+        "https://github.com/openai/codex/blob/e238de1bcd1053af0d24da373a37391f5dd4df63/codex-rs/core/src/config/runtime_settings_tests.rs#L1951-L1966"
+      ],
+      "effective_since": "0.174.0",
+      "verified_in": "0.175.0"
+    },
+    "features.daemon_updates": {
+      "access": "requirements_only",
+      "reason": "管理者が管理用のrequirements.tomlかMDMのポリシーで指定する機能フラグです。config.tomlに書いた値は使われません。",
+      "evidence": "https://github.com/openai/codex/blob/e238de1bcd1053af0d24da373a37391f5dd4df63/codex-rs/features/src/lib.rs#L1091-L1093",
+      "see_also": [
+        "https://github.com/openai/codex/blob/e238de1bcd1053af0d24da373a37391f5dd4df63/codex-rs/features/src/lib.rs#L402-L405",
+        "https://github.com/openai/codex/pull/62690"
+      ],
+      "effective_since": "0.173.0",
+      "verified_in": "0.175.0"
+    },
+    "hooks.SessionEnd.<index>.hooks.<index>.onFailure": {
+      "remove_choices": [
+        "block"
+      ],
+      "reason": "SessionEndのフックはblockを受け付けません。指定すると警告が出て、そのハンドラーは読み込まれません。",
+      "evidence": "https://github.com/openai/codex/blob/e238de1bcd1053af0d24da373a37391f5dd4df63/codex-rs/hooks/src/engine/discovery.rs#L661-L677",
+      "see_also": [
+        "https://github.com/openai/codex/pull/62831"
+      ],
+      "effective_since": "0.173.0",
+      "verified_in": "0.175.0"
+    },
+    "hooks.PreModelRequest.<index>.hooks.<index>.onFailure": {
+      "remove_choices": [
+        "block"
+      ],
+      "reason": "PreModelRequestのフックはblockを受け付けません。指定すると警告が出て、そのハンドラーは読み込まれません。",
+      "evidence": "https://github.com/openai/codex/blob/e238de1bcd1053af0d24da373a37391f5dd4df63/codex-rs/hooks/src/engine/discovery.rs#L661-L677",
+      "see_also": [
+        "https://github.com/openai/codex/pull/62831"
+      ],
+      "effective_since": "0.173.0",
+      "verified_in": "0.175.0"
+    },
+    "hooks.PostModelRequest.<index>.hooks.<index>.onFailure": {
+      "remove_choices": [
+        "block"
+      ],
+      "reason": "PostModelRequestのフックはblockを受け付けません。指定すると警告が出て、そのハンドラーは読み込まれません。",
+      "evidence": "https://github.com/openai/codex/blob/e238de1bcd1053af0d24da373a37391f5dd4df63/codex-rs/hooks/src/engine/discovery.rs#L661-L677",
+      "see_also": [
+        "https://github.com/openai/codex/pull/62831"
+      ],
+      "effective_since": "0.173.0",
+      "verified_in": "0.175.0"
     }
   }
 }

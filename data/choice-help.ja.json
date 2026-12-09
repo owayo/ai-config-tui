@@ -1,11 +1,11 @@
 {
-  "verified_at": "2026-12-01",
+  "verified_at": "2026-12-09",
   "claude": [
     {
       "keys": ["model"],
       "source": "https://code.claude.com/docs/en/model-config#model-aliases",
       "choices": [
-        {"value": "default", "description": "モデル指定を解除し、アカウントの実行時の既定モデルを使います。モデルの名前ではありません。"},
+        {"value": "default", "description": "--modelフラグや/modelコマンドで指定すると、アカウントの実行時の既定モデルに戻します。"},
         {"value": "best", "description": "opusと同じモデルを使います。"},
         {"value": "fable", "description": "特に難しい作業や長時間の作業向けのFableを使います。実際のモデルは接続先によって異なります。"},
         {"value": "sonnet", "description": "日常的なコーディング向けのSonnetを使います。接続先やCLIの版によって解決されるモデルが異なります。"},
@@ -97,7 +97,7 @@
       "source": "https://learn.chatgpt.com/docs/web-search#configure-local-web-search",
       "choices": [
         {"value": "disabled", "description": "CodexのWeb検索ツールを無効にします。シェルコマンドなどの通信可否は別の設定です。"},
-        {"value": "cached", "description": "OpenAIが管理する索引に保存済みの検索結果を使います。保存後にページが更新されていることがあります。"},
+        {"value": "cached", "description": "任意のページをその場で取得せず、OpenAIが管理する索引の結果を使います。プロンプトインジェクションの危険は減りますが、なくなりはしません。"},
         {"value": "indexed", "description": "検索索引を通じて許可された要求だけ、外部Webへアクセスします。"},
         {"value": "live", "description": "Webから最新の情報を取得します。CLIでは、--searchを付けると1回の実行だけliveにできます。"}
       ]
@@ -255,6 +255,22 @@
       ]
     },
     {
+      "keys": ["approvals_reviewer"],
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "choices": [
+        {"value": "user", "description": "引き上げられた承認要求を、利用者が手動で確認します。"},
+        {"value": "auto_review", "description": "引き上げられた承認要求を、自動レビュー用のサブエージェントに渡します。サブエージェントは状況を集め、リスクに基づいて承認か拒否を判断します。"}
+      ]
+    },
+    {
+      "keys": ["apps._default.approvals_reviewer", "apps.<id>.approvals_reviewer", "apps.<id>.links.<name>.approvals_reviewer", "plugins.<plugin>.apps.<name>.approvals_reviewer", "plugins.<plugin>.apps.<name>.links.<name>.approvals_reviewer"],
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "choices": [
+        {"value": "user", "description": "アプリから出た承認要求を、利用者が手動で確認します。"},
+        {"value": "auto_review", "description": "アプリから出た承認要求を、自動レビュー用のサブエージェントに渡します。サブエージェントは状況を集め、リスクに基づいて承認か拒否を判断します。"}
+      ]
+    },
+    {
       "keys": ["apps.<id>.tools.<tool>.approvals_reviewer", "plugins.<plugin>.apps.<name>.tools.<name>.approvals_reviewer"],
       "source": "https://learn.chatgpt.com/docs/config-schema.json",
       "choices": [
@@ -275,6 +291,29 @@
       "source": "https://learn.chatgpt.com/docs/config-schema.json",
       "choices": [
         {"value": "default", "description": "組み込みの項目からステータス行を表示します。"}
+      ]
+    },
+    {
+      "keys": ["hooks.Interrupt.<index>.hooks.<index>.onFailure", "hooks.PermissionRequest.<index>.hooks.<index>.onFailure", "hooks.PostCompact.<index>.hooks.<index>.onFailure", "hooks.PostToolUse.<index>.hooks.<index>.onFailure", "hooks.PreCompact.<index>.hooks.<index>.onFailure", "hooks.PreToolUse.<index>.hooks.<index>.onFailure", "hooks.SessionStart.<index>.hooks.<index>.onFailure", "hooks.Stop.<index>.hooks.<index>.onFailure", "hooks.SubagentStart.<index>.hooks.<index>.onFailure", "hooks.SubagentStop.<index>.hooks.<index>.onFailure", "hooks.UserPromptSubmit.<index>.hooks.<index>.onFailure"],
+      "source": "https://github.com/openai/codex/pull/62831",
+      "choices": [
+        {"value": "continue", "description": "フックを実行できない、または使える結果を返さない場合も、これまでどおり処理を続けます。既定値です。"},
+        {"value": "block", "description": "同期で実行するフックが失敗したとき、このイベントで遮断したときと同じ動作をします。例えばPreToolUseではツールを実行せず、PostToolUseでは実行済みのツールの結果を差し止めます。asyncのコマンドフックでは使えず、指定するとそのハンドラーは読み込まれません。"}
+      ]
+    },
+    {
+      "keys": ["hooks.SessionEnd.<index>.hooks.<index>.onFailure", "hooks.PreModelRequest.<index>.hooks.<index>.onFailure", "hooks.PostModelRequest.<index>.hooks.<index>.onFailure"],
+      "source": "https://github.com/openai/codex/blob/e238de1bcd1053af0d24da373a37391f5dd4df63/codex-rs/hooks/src/engine/discovery.rs#L661-L677",
+      "choices": [
+        {"value": "continue", "description": "フックが失敗しても処理を続けます。既定値で、このイベントで使える値はこれだけです。"}
+      ]
+    },
+    {
+      "keys": ["features.guardianv3.housekeeper.batch_limit.mode"],
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "choices": [
+        {"value": "tokens", "description": "チャネルの一覧と新しい証拠を書き出した量を、推定トークン数で数えます。"},
+        {"value": "messages", "description": "新しい証拠の件数で数えます。ツールの呼び出しと結果は別々に数えます。"}
       ]
     }
   ]

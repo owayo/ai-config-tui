@@ -22,7 +22,7 @@
     },
     "effortLevel": {
       "label": "既定の推論レベル",
-      "description": "保存済みのレベルがないモデルに使う推論レベル。ユーザー設定ではOpus 5・Fable 5.1以前のモデルにだけ効き、Opus 5.5とそれ以降に出たモデルは無視します。"
+      "description": "保存済みのレベルがないモデルに使う推論レベル。プロジェクト・ローカル・管理者の設定と--settingsでは、全モデルに効きます。ユーザー設定では、Opus 5.5・Sonnet 5.5・Haiku 5.5・Fable 5.2と、それより新しいモデルには効きません。"
     },
     "enforceAvailableModels": {
       "label": "既定モデルの許可制限",
@@ -106,7 +106,11 @@
     },
     "disableAutoMode": {
       "label": "自動権限モードの無効化",
-      "description": "権限モードの選択肢からautoを除きます。"
+      "description": "権限モードの選択肢からautoを除きます。permissions.disableAutoModeとしても書けます。"
+    },
+    "permissions.disableAutoMode": {
+      "label": "自動権限モードの無効化（permissions内）",
+      "description": "disableAutoModeをpermissionsの下に書く形です。値はdisableだけで、権限モードの選択肢からautoを除きます。"
     },
     "permissions": {
       "label": "ツールの権限",
@@ -226,7 +230,7 @@
     },
     "sandbox.filesystem.allowManagedReadPathsOnly": {
       "label": "管理者の読み込み許可だけ適用",
-      "description": "利用者が管理者の読み込み制限を緩めることを防ぎます。"
+      "description": "サンドボックスのallowReadは、管理者設定の項目だけを使います。denyReadは、読み込んだすべての設定から合成します。"
     },
     "sandbox.filesystem.allowRead": {
       "label": "読み込みを追加許可",
@@ -310,7 +314,7 @@
     },
     "autoCompactEnabled": {
       "label": "会話の自動圧縮",
-      "description": "コンテキストの上限に近づいた会話を自動で圧縮します。"
+      "description": "会話のコンテキストが自動圧縮のしきい値（autoCompactWindow）に近づくと、自動で圧縮します。"
     },
     "autoCompactWindow": {
       "label": "会話の自動圧縮しきい値",
@@ -391,6 +395,10 @@
     "defaultShell": {
       "label": "入力コマンドのシェル",
       "description": "感嘆符で入力するコマンドを実行するシェル。"
+    },
+    "disableWindowsBashCommandSplit": {
+      "label": "WindowsでのBashコマンド分割の禁止",
+      "description": "Windowsで長いBashコマンドを複数の引数に分けず、1つの引数のままGit Bashへ渡します。プロセスのコマンドラインを照合するセキュリティ製品向けで、約7,000文字以上のコマンドは途中で切れることがあります。Claude Code 2.1.319以降の管理者用設定です。"
     },
     "dialogExpiry": {
       "label": "転送した確認の有効時間",
@@ -522,7 +530,15 @@
     },
     "attribution": {
       "label": "コミット・PRのクレジット",
-      "description": "コミットやPRに付ける作成者の表記。"
+      "description": "コミットやPRに付ける作成者の表記。falseにすると、コミットのトレーラー・PRの文・セッションのリンクをすべて付けません。falseは2.1.281以降で使え、それより前の版はその設定ファイル全体を読み込みません。"
+    },
+    "attributionProject": {
+      "label": "利用レポートのProject",
+      "description": "Projectのタグを有効にした組織の利用レポートで、自分の利用をまとめるclaude.aiのProject（UUIDまたはID）。claude.aiでサインインし、Anthropic APIへ直接接続するクラウド以外のセッションで送ります。Claude apps gatewayでは、管理者が課金グループのタグを設定していれば、IdPのグループを指定します。Claude Code 2.1.305以降で使えます。"
+    },
+    "attributionProjectPolicy": {
+      "label": "利用レポートの既定Project",
+      "description": "組織の利用レポートで使う既定のProject。defaultにProjectのUUIDまたはIDを書きます。環境変数CLAUDE_CODE_ATTRIBUTION_PROJECTかattributionProjectに有効な値があれば、そちらを使います。Claude Code 2.1.305以降の管理者用設定です。"
     },
     "attribution.commit": {
       "label": "コミットのクレジット",
@@ -630,7 +646,11 @@
     },
     "strictKnownMarketplaces": {
       "label": "配布元の許可リスト",
-      "description": "利用者が追加・導入できるマーケットプレイスを制限します。"
+      "description": "利用者が追加・導入できるマーケットプレイスを制限します。Claude Code 2.1.232以降は、別名のallowedMarketplacesでも書けます。"
+    },
+    "allowedMarketplaces": {
+      "label": "配布元の許可リスト（別名）",
+      "description": "strictKnownMarketplacesの別名です（Claude Code 2.1.232以降）。同じファイルに両方あれば、strictKnownMarketplacesの値を使い、こちらは無視されます。"
     },
     "strictPluginOnlyCustomization": {
       "label": "カスタマイズ元の制限",
@@ -642,7 +662,11 @@
     },
     "extraKnownMarketplaces": {
       "label": "追加のマーケットプレイス",
-      "description": "利用するプラグイン配布元を追加します。"
+      "description": "利用するプラグイン配布元を追加します。Claude Code 2.1.232以降は、別名のadditionalMarketplacesでも書けます。"
+    },
+    "additionalMarketplaces": {
+      "label": "追加のマーケットプレイス（別名）",
+      "description": "extraKnownMarketplacesの別名です（Claude Code 2.1.232以降）。同じファイルに両方あれば、extraKnownMarketplacesの値を使い、こちらは無視されます。Claude Codeがファイルを更新するとき、extraKnownMarketplacesに書き換えることがあります。"
     },
     "pluginConfigs": {
       "label": "プラグインの設定値",
@@ -675,6 +699,10 @@
     "deniedMcpServers": {
       "label": "禁止するMCPサーバー",
       "description": "URL・コマンド・名前などでMCPサーバーを拒否します。"
+    },
+    "desktopMcpServersListScope": {
+      "label": "DesktopのMCP制限の適用範囲",
+      "description": "利用者がClaude Desktopに追加したMCPサーバーを、管理者のallowedMcpServersとdeniedMcpServersで確かめる範囲。codeはローカルのCodeタブ、allはChatとCoworkにも両方のリストを適用し、offはCodeタブで拒否リストだけを使います。未設定はcodeと同じです。リストを置いた管理設定の各配布元に同じ値を書きます（Claude apps gatewayのポリシーを除く）。Claude Desktop 6.28899.2以降が読みます。"
     },
     "disableClaudeAiConnectors": {
       "label": "アカウント連携の無効化",
@@ -764,6 +792,10 @@
       "label": "Desktopのローカル実行禁止",
       "description": "管理対象のClaude Desktopで、端末上のCodeセッションの開始・再開を禁止します。別のホストへのSSHやクラウドのセッションには影響しません。"
     },
+    "disableSshSavedPasswords": {
+      "label": "SSHのパスワード保存の禁止",
+      "description": "trueにすると、Claude DesktopがSSHのパスワードの保存を勧めなくなり、保存済みのパスワードも使わず表示しません。保存済みのパスワードは削除しません。Claude Desktop 1.49585.0以降が管理設定から読みます。"
+    },
     "disableRemoteControl": {
       "label": "Remote Controlの無効化",
       "description": "リモート操作の起動を禁止します。"
@@ -820,6 +852,10 @@
       "label": "ログイン方式の制限",
       "description": "利用可能なログイン方式を指定します。"
     },
+    "allowedAdminConsoleOrgUUIDs": {
+      "label": "受け入れるAdmin Console組織",
+      "description": "管理対象の端末が、サインイン時に設定を受け入れるEnterprise Admin Consoleの組織（UUID）。ほかのEnterprise Admin Console組織へのサインインは拒否し、claude.aiとClaude Consoleへのログインは制限しません。forceLoginOrgUUIDと違い、APIキーやトークンも使えます。Claude Code 2.1.336以降の管理者用設定です。"
+    },
     "forceLoginGatewayUrl": {
       "label": "ログイン先ゲートウェイ",
       "description": "ログイン画面が接続するゲートウェイのURL。"
@@ -862,7 +898,7 @@
     },
     "disableBrowserExternalNavigation": {
       "label": "外部ページへの移動禁止",
-      "description": "Desktopのブラウザーの移動先をlocalhostに限定します。"
+      "description": "DesktopのBrowserペインで、利用者とClaudeによる外部サイトの閲覧を禁止します。Codeタブのlocalhostのプレビューは使えます。CoworkとChatでは、組み込みブラウザーが無効になります。"
     },
     "disableMobileSimulatorTools": {
       "label": "Claudeのシミュレーター操作禁止",
@@ -1294,6 +1330,62 @@
       "label": "会話履歴",
       "description": "ローカル履歴の保存方法。"
     },
+    "hooks.Interrupt.<index>.hooks.<index>.onFailure": {
+      "label": "フック失敗時の動作",
+      "description": "コマンドフックとMCPツールのフックが失敗したときの動作。既定のcontinueは処理を続けます。blockは同期で実行するフックで使え、このイベントで遮断したときと同じ動作をします。asyncのコマンドフックにblockを指定すると、警告が出てそのハンドラーは読み込まれません。"
+    },
+    "hooks.PermissionRequest.<index>.hooks.<index>.onFailure": {
+      "label": "フック失敗時の動作",
+      "description": "コマンドフックとMCPツールのフックが失敗したときの動作。既定のcontinueは処理を続けます。blockは同期で実行するフックで使え、このイベントで遮断したときと同じ動作をします。asyncのコマンドフックにblockを指定すると、警告が出てそのハンドラーは読み込まれません。"
+    },
+    "hooks.PostCompact.<index>.hooks.<index>.onFailure": {
+      "label": "フック失敗時の動作",
+      "description": "コマンドフックとMCPツールのフックが失敗したときの動作。既定のcontinueは処理を続けます。blockは同期で実行するフックで使え、このイベントで遮断したときと同じ動作をします。asyncのコマンドフックにblockを指定すると、警告が出てそのハンドラーは読み込まれません。"
+    },
+    "hooks.PostModelRequest.<index>.hooks.<index>.onFailure": {
+      "label": "フック失敗時の動作",
+      "description": "コマンドフックとMCPツールのフックが失敗したときの動作。このイベントで使えるのは既定のcontinueだけで、blockを指定すると警告が出てそのハンドラーは読み込まれません。"
+    },
+    "hooks.PostToolUse.<index>.hooks.<index>.onFailure": {
+      "label": "フック失敗時の動作",
+      "description": "コマンドフックとMCPツールのフックが失敗したときの動作。既定のcontinueは処理を続けます。blockは同期で実行するフックで使え、このイベントで遮断したときと同じ動作をします。asyncのコマンドフックにblockを指定すると、警告が出てそのハンドラーは読み込まれません。"
+    },
+    "hooks.PreCompact.<index>.hooks.<index>.onFailure": {
+      "label": "フック失敗時の動作",
+      "description": "コマンドフックとMCPツールのフックが失敗したときの動作。既定のcontinueは処理を続けます。blockは同期で実行するフックで使え、このイベントで遮断したときと同じ動作をします。asyncのコマンドフックにblockを指定すると、警告が出てそのハンドラーは読み込まれません。"
+    },
+    "hooks.PreModelRequest.<index>.hooks.<index>.onFailure": {
+      "label": "フック失敗時の動作",
+      "description": "コマンドフックとMCPツールのフックが失敗したときの動作。このイベントで使えるのは既定のcontinueだけで、blockを指定すると警告が出てそのハンドラーは読み込まれません。"
+    },
+    "hooks.PreToolUse.<index>.hooks.<index>.onFailure": {
+      "label": "フック失敗時の動作",
+      "description": "コマンドフックとMCPツールのフックが失敗したときの動作。既定のcontinueは処理を続けます。blockは同期で実行するフックで使え、このイベントで遮断したときと同じ動作をします。asyncのコマンドフックにblockを指定すると、警告が出てそのハンドラーは読み込まれません。"
+    },
+    "hooks.SessionEnd.<index>.hooks.<index>.onFailure": {
+      "label": "フック失敗時の動作",
+      "description": "コマンドフックとMCPツールのフックが失敗したときの動作。このイベントで使えるのは既定のcontinueだけで、blockを指定すると警告が出てそのハンドラーは読み込まれません。"
+    },
+    "hooks.SessionStart.<index>.hooks.<index>.onFailure": {
+      "label": "フック失敗時の動作",
+      "description": "コマンドフックとMCPツールのフックが失敗したときの動作。既定のcontinueは処理を続けます。blockは同期で実行するフックで使え、このイベントで遮断したときと同じ動作をします。asyncのコマンドフックにblockを指定すると、警告が出てそのハンドラーは読み込まれません。"
+    },
+    "hooks.Stop.<index>.hooks.<index>.onFailure": {
+      "label": "フック失敗時の動作",
+      "description": "コマンドフックとMCPツールのフックが失敗したときの動作。既定のcontinueは処理を続けます。blockは同期で実行するフックで使え、このイベントで遮断したときと同じ動作をします。asyncのコマンドフックにblockを指定すると、警告が出てそのハンドラーは読み込まれません。"
+    },
+    "hooks.SubagentStart.<index>.hooks.<index>.onFailure": {
+      "label": "フック失敗時の動作",
+      "description": "コマンドフックとMCPツールのフックが失敗したときの動作。既定のcontinueは処理を続けます。blockは同期で実行するフックで使え、このイベントで遮断したときと同じ動作をします。asyncのコマンドフックにblockを指定すると、警告が出てそのハンドラーは読み込まれません。"
+    },
+    "hooks.SubagentStop.<index>.hooks.<index>.onFailure": {
+      "label": "フック失敗時の動作",
+      "description": "コマンドフックとMCPツールのフックが失敗したときの動作。既定のcontinueは処理を続けます。blockは同期で実行するフックで使え、このイベントで遮断したときと同じ動作をします。asyncのコマンドフックにblockを指定すると、警告が出てそのハンドラーは読み込まれません。"
+    },
+    "hooks.UserPromptSubmit.<index>.hooks.<index>.onFailure": {
+      "label": "フック失敗時の動作",
+      "description": "コマンドフックとMCPツールのフックが失敗したときの動作。既定のcontinueは処理を続けます。blockは同期で実行するフックで使え、このイベントで遮断したときと同じ動作をします。asyncのコマンドフックにblockを指定すると、警告が出てそのハンドラーは読み込まれません。"
+    },
     "include_apps_instructions": {
       "label": "アプリ指示の追加",
       "description": "アプリに関する指示ブロックを会話へ追加します。"
@@ -1325,6 +1417,10 @@
     "mcp_servers": {
       "label": "MCPサーバー",
       "description": "ツールの呼び出し先となるMCPサーバーの定義。"
+    },
+    "mcp_servers.<id>.http_headers_helper_env_vars": {
+      "label": "ヘッダー生成コマンドへ渡す環境変数",
+      "description": "http_headers_helperのコマンドへ追加で渡すホストの環境変数名。空でないリストは、同じ利用者または管理者の設定にURLとヘルパーの絶対パスがある場合に使えます。空の配列は、継承した許可を取り消します。"
     },
     "memories": {
       "label": "メモリ",
@@ -1454,6 +1550,10 @@
       "label": "選択した文字列をコピー",
       "description": "選択した文字列をクリップボードへコピーします。"
     },
+    "tui.default_cloud_environments": {
+      "label": "クラウドの既定の実行環境",
+      "description": "クラウドの会話で優先する保存済みの環境IDを、プロジェクトとローカルの利用者ごとに保持します。端末UIで環境を選ぶと保存され、Defaultを選ぶと消えます。利用者の設定からだけ読み込みます。"
+    },
     "tui.fullscreen_transcript": {
       "label": "会話履歴の全画面表示",
       "description": "会話履歴を全画面で表示します。"
@@ -1530,6 +1630,10 @@
       "label": "複数エージェントV2",
       "description": "V2の複数エージェント機能フラグ。"
     },
+    "features.multi_agent_v2.expose_spawn_agent_service_tier": {
+      "label": "サブエージェントごとのサービス階層",
+      "description": "V1とV2のspawn_agentで、起動する子エージェントごとにservice_tierを選べるようにします。既定はfalseです。子のモデルとプロバイダーで使えない階層を指定すると、起動はエラーになります。"
+    },
     "features.shell_snapshot": {
       "label": "シェル環境のスナップショット",
       "description": "シェル環境の状態を再利用する機能。"
@@ -1558,6 +1662,10 @@
       "label": "コードモード",
       "description": "コードモードの機能設定。"
     },
+    "features.code_mode_all_tools_schema": {
+      "label": "ALL_TOOLSの型シグネチャ",
+      "description": "Code ModeのALL_TOOLSで、各ツールのTypeScriptのシグネチャを、呼び出し名や説明とは別の項目として公開します。開発中の機能で、既定は無効です。"
+    },
     "features.network_proxy": {
       "label": "ネットワークプロキシ",
       "description": "ネットワークプロキシの機能設定。"
@@ -1569,6 +1677,22 @@
     "features.async_compaction": {
       "label": "非同期の会話圧縮",
       "description": "非同期圧縮の機能設定。"
+    },
+    "features.browser_annotation_api": {
+      "label": "Webサイトによる注釈ツールの許可",
+      "description": "デスクトップアプリで、Webサイトが注釈ツールを開いて調整することを許可します。利用者が自分で行う注釈は、この設定に関係しません。公開版のソースでは、利用者の設定ではなく管理者の要件（requirements.tomlなど）で指定する機能フラグとされています。安定版の機能で、既定で有効です。"
+    },
+    "features.browser_use": {
+      "label": "Browser Useの許可",
+      "description": "デスクトップアプリで、Browser Useのエージェント連携を許可します。公開版のソースでは、利用者の設定ではなく管理者の要件（requirements.tomlなど）で指定する機能フラグとされています。安定版の機能で、既定で有効です。"
+    },
+    "features.browser_use_external": {
+      "label": "Browser Useの外部ブラウザー",
+      "description": "Browser Useの連携で、外部のブラウザーを使うことを許可します。公開版のソースでは、利用者の設定ではなく管理者の要件（requirements.tomlなど）で指定する機能フラグとされています。安定版の機能で、既定で有効です。"
+    },
+    "features.browser_use_full_cdp_access": {
+      "label": "Browser UseのCDP全体への接続",
+      "description": "Browser Useの連携が、Chrome DevTools Protocolの全機能に接続することを許可します。公開版のソースでは、利用者の設定ではなく管理者の要件（requirements.tomlなど）で指定する機能フラグとされています。安定版の機能で、既定で有効です。"
     },
     "features.apps": {
       "label": "アプリ連携機能",
@@ -1613,6 +1737,10 @@
     "auto_review.extra_policy": {
       "label": "自動レビューの追加方針（廃止）",
       "description": "Guardianのテンプレートの追加方針欄へ挿入していた文です。"
+    },
+    "features.hosted_search_policy": {
+      "label": "ホストによるMCP検索の許可（廃止）",
+      "description": "MCPによる検索を、ネイティブの検索とは別に、ターンごとの方針で許可していた機能フラグです。"
     },
     "feedback.enabled": {
       "label": "フィードバック収集の有効化",
@@ -2026,6 +2154,10 @@
       "label": "Vertex AIのプロジェクトID",
       "description": "組み込みGCPプロバイダーで接続先を決めるGoogle CloudプロジェクトID。GOOGLE_CLOUD_PROJECTより優先します。"
     },
+    "model_providers.<id>.usage_url": {
+      "label": "プロバイダーの利用額の取得URL",
+      "description": "このプロバイダーで、現在の利用者の利用額を返すエンドポイントの完全なURL（通常は/v1/usage/me）。読み取りにはプロバイダーの認証情報を使うため、信頼できる接続先だけを指定します。"
+    },
     "tui.presets.<digit>.input": {
       "label": "定型入力の本文",
       "description": "/presetsで選べる0〜9の枠に、プロンプトかスラッシュコマンドを保存します。空でないUTF-8の8000バイト以内の文字列を指定します。!で始まるシェルコマンドは使えません。"
@@ -2148,7 +2280,7 @@
     },
     "hooks.<Event>[].hooks[].additionalContextLimit": {
       "label": "追加コンテキストのしきい値",
-      "description": "ハンドラーごとのおおよそのトークン数で、超えたadditionalContextはディスクに保存し、モデルには短いプレビューを渡します。既定は2500で、0なら全文をそのままモデルに渡します。"
+      "description": "ハンドラーごとのおおよそのトークン数で、超えたadditionalContextはディスクに保存し、モデルには短いプレビューを渡します。既定は2500です。コマンドフックでは0にすると全文をそのまま渡し、MCPツールのフックでは0と10000を超える値は警告を出して10000として扱います。"
     },
     "hooks.<Event>[].hooks[].commandWindows": {
       "label": "Windows用のフックコマンド",
@@ -2172,7 +2304,7 @@
     },
     "mcp_servers.<id>.http_headers_helper": {
       "label": "MCPのヘッダー生成コマンド",
-      "description": "HTTPヘッダーの名前と値をJSONオブジェクトで出力するローカルのコマンド。ローカルで接続するHTTPのMCPサーバー専用で、明示したBearerトークンとOAuth認証情報は、このコマンドが出すAuthorizationヘッダーより優先されます。"
+      "description": "HTTPヘッダーの名前と値をJSONオブジェクトで出力するローカルのコマンド。ローカルで接続するHTTPのMCPサーバー専用で、明示したBearerトークンとOAuth認証情報は、このコマンドが出すAuthorizationヘッダーより優先されます。同じ設定にhttp_headers_helper_env_varsを書く場合は、引用符のない実行ファイルの絶対パスを指定します。"
     },
     "mcp_servers.<id>.env_http_headers": {
       "label": "MCPの環境変数からのヘッダー",
@@ -2236,7 +2368,7 @@
     },
     "features.gateway_setup_wizard": {
       "label": "ゲートウェイ設定の案内",
-      "description": "利用者がプロバイダーを選べる場合に、CLIのサインイン中に独自ゲートウェイの設定を提案します。既定はfalseです。"
+      "description": "利用者がプロバイダーを選べる場合に、CLIのサインイン中に独自ゲートウェイの設定を提案します。Codex 0.174.0から既定はtrueです。"
     },
     "goals.max_goal_token_budget": {
       "label": "目標のトークン予算の上限",
@@ -2428,7 +2560,7 @@
     },
     "tui.collapse_turn_details": {
       "label": "ターンの詳細の折りたたみ",
-      "description": "全画面の会話履歴で、ツール呼び出しを要約し、完了した処理を各プロンプトの下に折りたたみます。回答は表示されたままで、既定はfalseです。"
+      "description": "全画面の会話履歴で、ツール呼び出しを要約し、完了した処理を各プロンプトの下に折りたたみます。回答は表示されたままです。Codex 0.174.0から既定はtrueで、falseにすると折りたたみません。"
     },
     "marketplaces.<name>.source_type": {
       "label": "マーケットプレイスの取得方式",
@@ -2599,8 +2731,12 @@
       "description": "認証情報を書き出すコマンドの終了を待つ最大時間。"
     },
     "tools.client_search_provider": {
-      "label": "検索の提供元の優先指定",
-      "description": "モデルが提供元を選ばない場合に、クライアントが優先する提供元。"
+      "label": "検索の提供元の優先指定（廃止）",
+      "description": "モデルが提供元を選ばない場合に、クライアントが優先していたWeb検索の提供元です。"
+    },
+    "realtime.voice": {
+      "label": "リアルタイム音声の声（廃止）",
+      "description": "リアルタイムの音声会話で使っていた声の種類です。"
     },
     "tui.default_hosts": {
       "label": "新しい会話の優先ホスト",
@@ -2638,6 +2774,42 @@
       "label": "Code ModeのgRPC接続（廃止）",
       "description": "Codex 0.172.0で無効になりました。ローカルホストとは常に標準入出力上のgRPCで通信します。"
     },
+    "features.code_mode_mcp_result_dedup": {
+      "label": "Code ModeのMCP結果の重複除去",
+      "description": "Code Modeで成功したMCPの結果を表示するとき、contentがstructuredContentと同じJSONを表すテキストだけなら、contentを省きます。JavaScriptの結果には両方が残ります。開発中の機能で、既定は無効です。"
+    },
+    "features.command_sessions_world_state": {
+      "label": "コマンドセッションの状態の追跡（廃止）",
+      "description": "保持中のコマンドセッションを、モデルに渡す状態の情報（world state）に含める機能フラグでした。Codex 0.174.0からは常に含めるため、この値は使われません。"
+    },
+    "features.compact_filesystem_context": {
+      "label": "ファイルシステム情報の簡略表記",
+      "description": "workspace-writeの権限で書き込み先が複数あるとき、モデルに渡すファイルシステムの情報を短くします。ワークスペースルートとほかの書き込み先を分けて示し、.git・.agents・.codex・.awsを読み取り専用にする規則は1回だけ書きます。開発中の機能で、既定は無効です。"
+    },
+    "features.computer_use": {
+      "label": "Computer Useの許可",
+      "description": "CodexのComputer Useを許可します。公開版のソースでは、利用者の設定ではなく管理者の要件（requirements.tomlなど）で指定する機能フラグとされています。安定版の機能で、既定で有効です。"
+    },
+    "features.concurrent_reasoning_summaries": {
+      "label": "推論の要約の配信方式",
+      "description": "OpenAIに推論の要約を求めるとき、配信方式にsequential_cutoffを指定します。安定版の機能で、Codex 0.174.0から既定で有効です。"
+    },
+    "features.daemon_updates": {
+      "label": "デーモンの更新の許可（管理者用）",
+      "description": "app-serverのデーモンの定期更新と手動更新を許可するかを決めます。管理者がローカルの管理用requirements.tomlかMDMのポリシーで指定する項目で、config.tomlに書いた値は使われません。指定がなければ更新を許可します。"
+    },
+    "features.defer_image_generation": {
+      "label": "画像生成ツールの遅延読み込み",
+      "description": "Code Modeで、画像生成ツールの定義を最初のリクエストに含めず、ALL_TOOLSから必要なときに見つけて使います。image_genをCode Modeから除いている場合は、これまでどおり直接公開します。開発中の機能で、既定は無効です。"
+    },
+    "features.gcp_setup_wizard": {
+      "label": "Vertex AI設定の案内",
+      "description": "端末UIのサインインの初期設定で、Google Cloud Vertex AIの設定を提案します。安定版の機能で、Codex 0.174.0から既定で有効です。"
+    },
+    "features.guardian_native_action_framing": {
+      "label": "保留中の呼び出しの区切り（廃止）",
+      "description": "複数エージェントV2のレビューで、保留中のネイティブのエージェント呼び出しを承認要求として区切る機能フラグでした。最初に入った公開版の0.174.0で、すでに廃止されています。ネイティブの履歴を有効にしている場合は、Guardianが自動で区切ります。"
+    },
     "features.mcp_lazy_stdio_startup": {
       "label": "stdio MCPサーバーの遅延起動",
       "description": "キャッシュ済みのツール一覧がある対象サーバーを最初のツール呼び出しまで起動しません。既定はtrueです。falseにするとスレッド開始時に起動します。"
@@ -2666,6 +2838,18 @@
       "label": "同期レビューに含めるツール名",
       "description": "同期レビューのtranscript_selected_exec_resultsセクションに含めるCode Modeツールの名前を完全一致で指定します。"
     },
+    "features.guardianv3.housekeeper.batch_limit": {
+      "label": "レビュー情報の振り分け量の上限",
+      "description": "1バッチで振り分ける量の上限。modeとlimitの両方を指定します。既定は推定100000トークンです。"
+    },
+    "features.guardianv3.housekeeper.batch_limit.limit": {
+      "label": "振り分け量の上限値",
+      "description": "modeで選んだ単位で数えた上限。1以上の整数で指定します。"
+    },
+    "features.guardianv3.housekeeper.batch_limit.mode": {
+      "label": "振り分け量の数え方",
+      "description": "limitの単位。tokensは推定トークン数で、messagesは新しい証拠の件数で数えます。"
+    },
     "features.guardianv3.housekeeper.batch_timeout_ms": {
       "label": "レビュー情報の振り分け時間上限",
       "description": "1バッチを振り分ける時間の上限をミリ秒で指定します。既定は90000ミリ秒です。"
@@ -2680,11 +2864,55 @@
     },
     "features.guardianv3.message_board_in_memory": {
       "label": "レビュー用の掲示板をメモリに保持",
-      "description": "新しいルートセッションのGuardian掲示板を実行環境の終了までメモリに保持します。既定はfalseです。"
+      "description": "Guardianの掲示板をメモリに保持します。既定は、シャドーレビューの掲示板ではtrue、通常の掲示板ではfalseです。falseにするとシャドーレビューは行われません。"
     },
     "features.guardianv3.reviewer.retrieval_instructions": {
       "label": "レビュー情報の検索指示",
       "description": "Guardianの掲示板を検索し、チャネルの購読を管理するための指示。プロジェクトの設定では適用されません。"
+    },
+    "features.guardianv3.shadow_board_limit_mib": {
+      "label": "シャドー掲示板の容量上限（MiB）",
+      "description": "ルートセッションごとのシャドーレビュー用の掲示板に保存する証拠の上限をMiBで指定します。既定は32で、プロジェクトの設定では適用されません。"
+    },
+    "features.guardianv3.shadow_enabled": {
+      "label": "Guardian V3のシャドーレビュー",
+      "description": "承認の判断は変えずに、Guardian V3のシャドーレビューをGuardian V2と並行して動かします。プロジェクトの設定では適用されません。開発中の機能で、既定は無効です。"
+    },
+    "features.in_app_browser": {
+      "label": "アプリ内ブラウザーの許可",
+      "description": "デスクトップアプリで、アプリ内ブラウザーのペインを許可します。公開版のソースでは、利用者の設定ではなく管理者の要件（requirements.tomlなど）で指定する機能フラグとされています。安定版の機能で、既定で有効です。"
+    },
+    "features.in_app_chat": {
+      "label": "アプリ内チャットの許可",
+      "description": "デスクトップアプリで、アプリ内チャットのペインを許可します。公開版のソースでは、利用者の設定ではなく管理者の要件（requirements.tomlなど）で指定する機能フラグとされています。安定版の機能で、既定で有効です。"
+    },
+    "features.in_app_dictation": {
+      "label": "アプリ内の音声入力の許可",
+      "description": "デスクトップアプリで、アプリ内の音声入力（ディクテーション）を許可します。公開版のソースでは、利用者の設定ではなく管理者の要件（requirements.tomlなど）で指定する機能フラグとされています。安定版の機能で、既定で有効です。"
+    },
+    "features.in_app_local_automation": {
+      "label": "ローカルの自動化の許可",
+      "description": "デスクトップアプリが、ローカルの自動化を実行することを許可します。公開版のソースでは、利用者の設定ではなく管理者の要件（requirements.tomlなど）で指定する機能フラグとされています。安定版の機能で、既定で有効です。"
+    },
+    "features.in_app_updates": {
+      "label": "アプリ内更新の許可",
+      "description": "デスクトップアプリが、アプリ内で更新することを許可します。公開版のソースでは、利用者の設定ではなく管理者の要件（requirements.tomlなど）で指定する機能フラグとされています。安定版の機能で、既定で有効です。"
+    },
+    "features.in_app_voice": {
+      "label": "アプリ内Voiceの許可",
+      "description": "デスクトップアプリで、アプリ内のVoiceを許可します。許可しても、Voiceを使えることやプロバイダーの対応は保証されません。公開版のソースでは、利用者の設定ではなく管理者の要件（requirements.tomlなど）で指定する機能フラグとされています。安定版の機能で、既定で有効です。"
+    },
+    "features.mcp_connection_sharing": {
+      "label": "MCP接続の共有",
+      "description": "条件を満たすローカルのstdio MCPサーバーの接続を見つけ、複数のチャットで共有します。安定版の機能で、Codex 0.173.0から既定で有効です。"
+    },
+    "features.mcp_refresh_reason_telemetry": {
+      "label": "MCP再読み込みの理由の記録",
+      "description": "MCPのランタイムの再読み込みに成功したとき、きっかけになった理由をまとめた利用分析のイベントを送ります。設定の内容は含みません。開発中の機能で、既定は無効です。"
+    },
+    "features.mcp_shared_repl_cwd": {
+      "label": "共有REPLサーバーの起動ディレクトリ",
+      "description": "MCP接続の共有が有効なとき、対象のREPLサーバーをapp-serverの固定の起動ディレクトリで起動します。安定版の機能で、Codex 0.174.0から既定で有効です。"
     },
     "features.multi_agent_v2.interrupt_at_item_boundary": {
       "label": "サブエージェントの出力境界で中断",
@@ -2694,6 +2922,14 @@
       "label": "管理プロキシ経由のTCP転送",
       "description": "管理対象のLinuxサンドボックス内のコマンドから外に出るTCP通信を、管理側のSOCKS5プロキシへ転送します。"
     },
+    "features.pets": {
+      "label": "ペット機能",
+      "description": "クライアントがペット（作業の様子を伝えるアニメーションの相棒）を提供できるようにします。ペットを選んだり表示したりする設定ではありません。安定版の機能で、既定で有効です。"
+    },
+    "features.pets_creation": {
+      "label": "独自のペットの作成",
+      "description": "独自のペットを作れるようにします。作成にはfeatures.petsの許可も必要です。安定版の機能で、既定で有効です。"
+    },
     "features.rollout_budget.limit_budget": {
       "label": "予算単位での消費上限",
       "description": "正の有限値で使用量の上限を指定します。limit_tokensとlimit_budgetのいずれかを指定します。"
@@ -2702,9 +2938,37 @@
       "label": "コンテキスト開始時の残予算通知",
       "description": "スレッド開始時やコンテキストの圧縮時に残予算を知らせます。既定はtrueです。"
     },
+    "features.send_message_to_user_async": {
+      "label": "利用者への非同期メッセージ",
+      "description": "作業中のエージェントが、ターンを終えずに利用者へメッセージを送るツールを使えるようにします。真偽値ではルートエージェントの機能フラグを指定し、表ではエージェントの種類と呼び出し方を指定します。開発中の機能で、既定は無効です。"
+    },
+    "features.send_message_to_user_async.direct_only": {
+      "label": "直接の呼び出しに限定",
+      "description": "既定では、このツールを最上位のツール呼び出しでだけ公開します。falseにするとセッションのツールの方式に従い、Code Modeではスクリプトの中からも呼び出せます。"
+    },
+    "features.send_message_to_user_async.root_agent": {
+      "label": "ルートエージェントでの利用",
+      "description": "ルートエージェントの機能フラグで、真偽値で書いた場合と同じです。falseでも、モデルカタログがルートエージェントでこのツールを有効にすることがあります。"
+    },
+    "features.send_message_to_user_async.subagents": {
+      "label": "サブエージェントでの利用",
+      "description": "起動したサブエージェントが、root_agentやモデルカタログに関係なくこのツールを使えるようにします。既定はfalseです。"
+    },
+    "features.skill_search": {
+      "label": "スキル候補の順位付け実験（廃止）",
+      "description": "スキル候補を裏で順位付けする実験の機能フラグでした。Codex 0.174.0で実験が削除され、互換性のため受け付けますが無視されます。"
+    },
+    "features.statsig_gates": {
+      "label": "Statsigの機能ゲート",
+      "description": "Codexの起動時にStatsigを初期化し、機能ゲートの判定を取得します。開発中の機能で、既定は無効です。"
+    },
     "features.token_budget.context_window_as_tool_output": {
       "label": "コンテキスト情報をツールの出力に表示",
       "description": "コンテキストウィンドウとその補足をagent.thread_hintの出力として渡します。"
+    },
+    "features.web_search_indexed_default": {
+      "label": "既定のWeb検索をindexedにする",
+      "description": "web_searchを指定していないとき、フルアクセスでないターンで既定のcachedの代わりにindexedを使います。プロバイダーと管理者の要件が許す場合に限ります。安定版の機能で、既定は無効です。"
     },
     "marketplaces.<name>.auto_update": {
       "label": "マーケットの更新確認",
@@ -2765,6 +3029,10 @@
     "tui.keymap.pager.mark_markdown": {
       "label": "Markdownの構造を選択",
       "description": "トランスクリプトの選択モードでカーソル位置のMarkdown構造を選択します。"
+    },
+    "tui.max_conversation_width": {
+      "label": "会話の表示幅の上限",
+      "description": "会話と入力欄の幅の上限を、端末の桁数で指定します。20〜65535の整数で、未設定なら使える幅をすべて使います。インラインのスクロール履歴は、端末の折り返しのままです。"
     }
   },
   "segments": {

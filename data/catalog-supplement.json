@@ -1,0 +1,33 @@
+{
+  "description": "公式の設定リファレンスの見出しの外 (同じページの本文や関連ページ) で確かめた設定。scripts/update_catalog.py がカタログに加える。aliases は正規のキーの別名で、型・候補・適用範囲を正規のキーから引き継ぎ、アプリはファイルにあるときだけ表示する。settings は見出しのない設定の定義で、型は設定リファレンスと同じ書き方で書く。資料の見出しに載ったら、ここから外す。点検のたびに見直す。",
+  "claude": {
+    "aliases": {
+      "permissions.disableAutoMode": {
+        "alias_of": "disableAutoMode",
+        "source": "https://code.claude.com/docs/en/settings-reference#disableautomode",
+        "verified_in": "2.1.337"
+      },
+      "additionalMarketplaces": {
+        "alias_of": "extraKnownMarketplaces",
+        "source": "https://code.claude.com/docs/en/settings-reference#marketplace-key-aliases",
+        "effective_since": "2.1.232",
+        "verified_in": "2.1.337"
+      },
+      "allowedMarketplaces": {
+        "alias_of": "strictKnownMarketplaces",
+        "source": "https://code.claude.com/docs/en/settings-reference#marketplace-key-aliases",
+        "effective_since": "2.1.232",
+        "verified_in": "2.1.337"
+      }
+    },
+    "settings": {
+      "disableSshSavedPasswords": {
+        "type_name": "Boolean. Use the JSON Boolean true.",
+        "scope": "Managed",
+        "source": "https://code.claude.com/docs/en/desktop#managed-settings",
+        "verified_in": "2.1.337"
+      }
+    }
+  },
+  "codex": {}
+}

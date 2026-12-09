@@ -20,8 +20,8 @@ from pathlib import Path
 # 公式スキーマの features のキーが、この版の一覧ですべて説明できることも
 # 生成時に確かめる。
 CODEX_RELEASE = {
-    "tag": "rust-v0.172.0",
-    "commit": "3d86e43b075adeba2193ec5c22ac92f55afd82e6",
+    "tag": "rust-v0.175.0",
+    "commit": "e238de1bcd1053af0d24da373a37391f5dd4df63",
 }
 CODEX_FEATURES_PATH = "codex-rs/features/src"
 CODEX_FEATURES_SOURCE = (
@@ -376,7 +376,8 @@ def string_choices(head, type_body):
     (`"custom:<slug>"` など) は、自由入力を受け付ける印とする。
 
     Returns:
-        tuple: 候補の値、値以外の項目があるか、自由入力の判定に使う文言。
+        tuple: 候補の値、値以外の項目があるか、自由入力の判定に使う文言、
+        候補を値の箇条から読んだか。
 
     """
     literal = r'`("(?:\\.|[^"\\])*")`'
@@ -390,12 +391,13 @@ def string_choices(head, type_body):
         values = [json.loads(match[1]) for match in heads if match]
         if values:
             fixed = [value for value in values if not re.search(r"[<>]", value)]
-            return fixed, len(fixed) < len(heads), head
+            return fixed, len(fixed) < len(heads), head, True
         # 箇条が値の一覧ではないときは、候補を Type 行だけから読む。
         wording = head
     wording = re.sub(r"(?:\bsuch as\b|\be\.g\.)[^\n]*", "", wording)
     values = [json.loads(value) for value in re.findall(literal, wording)]
-    return [value for value in values if not re.search(r"[<>]", value)], False, wording
+    fixed = [value for value in values if not re.search(r"[<>]", value)]
+    return fixed, False, wording, False
 
 
 def default_literal(text):
@@ -411,6 +413,31 @@ def default_literal(text):
         return "未指定"
     literals = re.findall(r"`([^`]+)`", text)
     return literals[0] if literals else "公式ページ参照"
+
+
+def scope_read_only(scope):
+    """適用範囲から、編集対象のファイルで編集しない理由を決める。
+
+    Claude Code の設定表の適用範囲 (Global config・Managed など) を読む。Codex の項目の
+    適用範囲 (User config.toml) は利用者の設定なので None になる。
+
+    Returns:
+        str | None: 参照表示にする理由。利用者の設定ファイルに書ける設定なら None。
+
+    """
+    if scope == "Global config":
+        return (
+            "別ファイル（~/.claude.json）向けの設定です。"
+            "settings.jsonには書き込みません。"
+        )
+    if scope == "Managed" or scope.startswith("Managed,"):
+        return "管理者専用の設定です。ユーザーのsettings.jsonでは適用されません。"
+    if not any(word in scope.lower() for word in ["any", "user"]):
+        return (
+            "この項目の適用範囲はユーザー設定ではありません。"
+            "公式ページを確認してください。"
+        )
+    return None
 
 
 def claude_entries(text, models):
@@ -462,14 +489,20 @@ def claude_entries(text, models):
                 else type_match.end()
             ]
             if entry["kind"] == "string" or type_name.lower().startswith("the string"):
-                values, free_form, wording = string_choices(type_match[1], type_body)
+                values, free_form, wording, listed = string_choices(
+                    type_match[1], type_body
+                )
                 entry["choices"] = unique(values)
                 if entry["choices"]:
                     entry["kind"] = "string"
                     entry["custom"] = (
                         free_form
+                        # 値の箇条ですべての値を挙げた型は、Type 行が「string」だけでも
+                        # 固定の候補になる。Type 行から読んだ候補は「one of」などの
+                        # 文言がなければ例とみなす。
                         or (
-                            "one of" not in wording
+                            not listed
+                            and "one of" not in wording
                             and "the string" not in wording
                             and " or " not in wording
                         )
@@ -487,18 +520,7 @@ def claude_entries(text, models):
         default = re.search(r"^\* \*\*Default\*\*: (.+)", body, re.MULTILINE)
         if default:
             entry["default"] = default_literal(default[1])
-        if scope == "Global config":
-            entry["read_only"] = (
-                "別ファイル（~/.claude.json）向けの設定です。settings.jsonには書き込みません。"
-            )
-        elif scope == "Managed" or scope.startswith("Managed,"):
-            entry["read_only"] = (
-                "管理者専用の設定です。ユーザーのsettings.jsonでは適用されません。"
-            )
-        elif not any(word in scope.lower() for word in ["any", "user"]):
-            entry["read_only"] = (
-                "この項目の適用範囲はユーザー設定ではありません。公式ページを確認してください。"
-            )
+        entry["read_only"] = scope_read_only(scope)
         entry["retired"] = is_retired(body)
         entry["deprecated"] = not entry["retired"] and is_deprecated(body)
         if entry["retired"]:
@@ -1176,37 +1198,142 @@ def set_status(entry, status, reason, source):
     entry["status_source"] = source
     if entry["retired"]:
         entry["read_only"] = CONFIRMED_RETIRED_MESSAGE
+    elif entry.get("read_only") in (RETIRED_MESSAGE, CONFIRMED_RETIRED_MESSAGE):
+        # 資料の本文で廃止と判定した編集不可を、確かめた非推奨では外す (非推奨の設定は
+        # 既存の値を編集できる)。管理者専用などの適用範囲による参照表示は残す。
+        entry["read_only"] = scope_read_only(entry["scope"])
+
+
+# 補足の設定の出典にしてよい公式サイト。
+SUPPLEMENT_SOURCES = (
+    "https://code.claude.com/",
+    "https://learn.chatgpt.com/",
+    "https://github.com/openai/codex/",
+)
+
+
+def apply_supplement(catalog, supplement):
+    """設定リファレンスの見出しの外 (本文の別名・関連ページ) で確かめた設定を加える。
+
+    settings は見出しのない設定の定義で、型は設定リファレンスと同じ規則で読む。
+    aliases は正規のキーの別名で、正規のキーの型・候補・適用範囲・参照表示の扱いを
+    引き継ぎ、alias_of に正規のキーを記録する。アプリは別名を、ファイルにあるときだけ
+    表示する。
+
+    Raises:
+        ValueError: 記録が不正なとき、資料の見出しにすでにあるキーを足そうとしたとき、
+            または正規のキーが今回の定義に無いとき (別名の別名を含む)。
+
+    """
+    for provider in ("claude", "codex"):
+        records = supplement.get(provider, {})
+        current = {entry["key"]: entry for entry in catalog[provider]}
+        added = []
+        for group, required in (
+            ("settings", ("type_name", "scope")),
+            ("aliases", ("alias_of",)),
+        ):
+            for key, record in records.get(group, {}).items():
+                if not all(
+                    record.get(field) for field in (*required, "source", "verified_in")
+                ) or not record["source"].startswith(SUPPLEMENT_SOURCES):
+                    raise ValueError(f"補足の記録が不正です: {provider}.{key}")
+                if key in current:
+                    raise ValueError(
+                        f"資料の見出しにある設定です。補足から外してください: "
+                        f"{provider}.{key}"
+                    )
+                if group == "settings":
+                    entry = metadata(
+                        key, record["type_name"], record["scope"], record["source"]
+                    )
+                    if entry["kind"] == "bool":
+                        entry.update(choices=[True, False], custom=False)
+                    entry["default"] = "未指定"
+                    entry["read_only"] = scope_read_only(record["scope"])
+                else:
+                    # 別名の別名は、正規のキーを一段でたどれないので受け付けない。
+                    canonical = current.get(record["alias_of"])
+                    if canonical is None:
+                        raise ValueError(
+                            f"別名の正規のキーがありません: {provider}.{key}"
+                        )
+                    entry = {
+                        **canonical,
+                        "key": key,
+                        "source": record["source"],
+                        "alias_of": canonical["key"],
+                    }
+                added.append(entry)
+        catalog[provider].extend(added)
 
 
 def apply_confirmed(catalog, previous, confirmed):
     """更新履歴・公開版のソースなどで確かめた状態を、資料の判定より優先して付ける。
 
-    今回の資料にキーが無ければ、前回のカタログの定義を引き継いで状態を付ける。
+    記録は次の 1 つ以上を持つ。
+
+    - status: 廃止 (retired)・非推奨 (deprecated)。今回の資料にキーが無ければ、前回の
+      カタログの定義を引き継いで状態を付ける。
+    - access: requirements_only なら、管理者の requirements.toml・MDM で指定する設定
+      として参照表示にし、理由を参照表示の文に使う。編集対象のファイルに書いた値は
+      使われない。
+    - remove_choices: 資料の型には含まれるが、実装が受け付けない候補。新規選択の候補
+      から外す (設定済みの値は、候補外の現在値として保持できる)。
 
     Raises:
-        ValueError: 状態の記録が不正なとき、または今回・前回のどちらにも定義が無いとき。
+        ValueError: 記録が不正なとき、付ける定義が無いとき、または外す候補が今回の
+            定義に無いとき。
 
     """
     for provider in ("claude", "codex"):
         current = {entry["key"]: entry for entry in catalog[provider]}
         earlier = {entry["key"]: entry for entry in previous.get(provider, [])}
         for key, record in confirmed.get(provider, {}).items():
-            if record.get("status") not in ("retired", "deprecated") or not all(
-                record.get(field) for field in ("reason", "evidence", "verified_in")
+            if (
+                not any(
+                    field in record for field in ("status", "access", "remove_choices")
+                )
+                or record.get("status", "retired") not in ("retired", "deprecated")
+                or record.get("access", "requirements_only") != "requirements_only"
+                or ("remove_choices" in record and not record["remove_choices"])
+                or not all(
+                    record.get(field) for field in ("reason", "evidence", "verified_in")
+                )
             ):
                 raise ValueError(f"確認済みの状態の記録が不正です: {provider}.{key}")
             if not record["evidence"].startswith("https://"):
                 raise ValueError(f"根拠の出典がHTTPSのURLではありません: {key!r}")
             entry = current.get(key)
             if entry is None:
-                if key not in earlier:
+                # 資料から消えた定義を引き継ぐのは、廃止・非推奨と確かめた項目だけ。
+                if key not in earlier or "status" not in record:
                     raise ValueError(
                         f"確認済みの状態を付ける定義がありません: {provider}.{key}"
                     )
                 entry = {"retired": False, "deprecated": False, **earlier[key]}
                 catalog[provider].append(entry)
                 current[key] = entry
-            set_status(entry, record["status"], record["reason"], record["evidence"])
+            if "status" in record:
+                set_status(
+                    entry, record["status"], record["reason"], record["evidence"]
+                )
+            if "access" in record and not entry["retired"]:
+                entry["read_only"] = record["reason"]
+            if "remove_choices" in record:
+                # true と 1 を同じ候補とみなさないよう、型も合わせて比べる。
+                removed = [(type(value), value) for value in record["remove_choices"]]
+                listed = [(type(value), value) for value in entry["choices"]]
+                if any(value not in listed for value in removed):
+                    raise ValueError(
+                        f"外す候補が今回の定義にありません。点検し直してください: "
+                        f"{provider}.{key}"
+                    )
+                entry["choices"] = [
+                    value
+                    for value in entry["choices"]
+                    if (type(value), value) not in removed
+                ]
 
 
 def revived(catalog, previous):
@@ -1231,6 +1358,34 @@ def revived(catalog, previous):
             for entry in catalog[provider]
             if entry["key"] in earlier
             and not (entry.get("retired") or entry.get("deprecated"))
+        )
+    return lines
+
+
+def dropped(catalog, previous):
+    """前回のカタログにあり、今回の資料から消えた項目を知らせる。
+
+    資料から消えただけでは廃止と判断しない。黙って一覧から落とさず、改名・廃止の
+    根拠を点検で確かめられるようにする。
+
+    Returns:
+        list: 知らせる文。消えた項目がなければ空。
+
+    """
+    lines = []
+    for provider in ("claude", "codex"):
+        keys = {entry["key"] for entry in catalog[provider]}
+        lines.extend(
+            f"注意: 公式資料から消えた項目があります: {provider}.{entry['key']}"
+            for entry in previous.get(provider, [])
+            if entry["key"] not in keys
+        )
+    if lines:
+        # 書き出した後は、今回のカタログが次の「前回」になり、消えた定義を引き継げない。
+        lines.append(
+            "廃止と確かめた項目は data/confirmed-status.json に記録し、"
+            "data/settings-catalog.json を消えた項目を含む版に戻してから"
+            "作り直してください。"
         )
     return lines
 
@@ -1285,6 +1440,9 @@ def main():
         else {}
     )
     confirmed = json.loads((data / "confirmed-status.json").read_text(encoding="utf-8"))
+    supplement = json.loads(
+        (data / "catalog-supplement.json").read_text(encoding="utf-8")
+    )
     with tempfile.TemporaryDirectory(prefix="ai-config-catalog-") as directory:
         root = args.source_dir or Path(directory)
         if not args.source_dir:
@@ -1342,17 +1500,24 @@ def main():
         )
         output_style.update(choices=styles, custom=True, kind="string")
         stages = feature_stages(read("codex-features"))
+        # 廃止・非推奨を確かめた項目だけ、段階の照合を省く。参照表示や候補だけを
+        # 記録した項目には、段階と既定値をそのまま付ける。
         apply_feature_stages(
             catalog["codex"],
             schema,
             stages,
             feature_aliases(read("codex-feature-aliases"), stages),
-            skip=confirmed.get("codex", {}),
+            skip={
+                key
+                for key, record in confirmed.get("codex", {}).items()
+                if "status" in record
+            },
         )
+    apply_supplement(catalog, supplement)
     apply_confirmed(catalog, previous, confirmed)
     preserve_legacy(catalog, previous)
     check_keys(catalog)
-    for line in revived(catalog, previous):
+    for line in revived(catalog, previous) + dropped(catalog, previous):
         print(line, file=sys.stderr)
     destination.parent.mkdir(exist_ok=True)
     destination.write_text(

@@ -415,3 +415,49 @@ fn environment_profiles_are_transient_and_cannot_change_provider() {
         assert!(String::from_utf8_lossy(&listed.stdout).contains(variable));
     }
 }
+
+// 既定の登録先は XDG_CONFIG_HOME の下。空や相対パスの値は XDG の仕様どおり無視して
+// ~/.config を使い、作業ディレクトリの下に登録情報を作らない。Windows の
+// dirs::home_dir() は HOME を見ず利用者のホームに書いてしまうため、Unix に限る。
+#[cfg(unix)]
+#[test]
+fn default_registry_uses_absolute_xdg_config_home_and_ignores_relative_values() {
+    let directory = tempfile::tempdir().unwrap();
+    let home = directory.path().join("home");
+    let work = directory.path().join("work");
+    std::fs::create_dir_all(&home).unwrap();
+    std::fs::create_dir_all(&work).unwrap();
+    let config = directory.path().join("xdg-config");
+    let fallback = home.join(".config/ai-config-tui/profiles.toml");
+    for (xdg, expected) in [
+        (
+            config.as_os_str().to_owned(),
+            config.join("ai-config-tui/profiles.toml"),
+        ),
+        ("relative-config".into(), fallback.clone()),
+        ("".into(), fallback.clone()),
+    ] {
+        let output = Command::new(env!("CARGO_BIN_EXE_ai-config-tui"))
+            .current_dir(&work)
+            .env("HOME", &home)
+            .env("XDG_CONFIG_HOME", &xdg)
+            .env("XDG_STATE_HOME", directory.path().join("state"))
+            .env_remove("CLAUDE_CONFIG_DIR")
+            .env_remove("CODEX_HOME")
+            .args(["profile", "add", "--name", "Work", "--provider", "codex"])
+            .arg("--directory")
+            .arg(directory.path().join("profile"))
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{xdg:?}: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let registry = std::fs::read_to_string(&expected).unwrap();
+        assert!(registry.contains("Work"), "{xdg:?}: {registry}");
+        std::fs::remove_file(&expected).unwrap();
+    }
+    assert!(!work.join("relative-config").exists());
+    assert!(!directory.path().join("profile").exists());
+}

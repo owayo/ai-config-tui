@@ -12,7 +12,7 @@ use ratatui::{
 
 use crate::{
     catalog::{self, ChoiceHelp},
-    document::Config,
+    document::{self, Config},
     editor::Editor,
     fields::{self, Field, Kind},
     profile::{Profiles, Provider, expand_path},
@@ -668,8 +668,16 @@ impl App {
     }
     fn edit_document(&mut self) {
         if let Some(config) = self.config() {
+            // 改行がすべて CRLF のファイルは LF で編集し、反映時に Config::replace が CRLF に
+            // 戻す。CR が「�」と表示され、行末の入力が CR の後ろに入るのを防ぐ。改行が
+            // 混在するファイルは、変えずに反映しても差分が出ないよう、そのまま開く。
+            let text = if document::uses_crlf(&config.text) {
+                config.text.replace("\r\n", "\n")
+            } else {
+                config.text.clone()
+            };
             self.modal = Some(Modal::Edit {
-                editor: Editor::new(&config.text),
+                editor: Editor::new(&text),
                 path: None,
                 plain: false,
                 title: format!("{} 全体編集", config.provider.filename()),

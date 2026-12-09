@@ -43,6 +43,8 @@ pub struct Field {
     /// 同梱カタログの状態の理由と出典。一覧を作るたびに複製しないよう参照で持つ。
     pub status_reason: Option<&'static str>,
     pub status_source: Option<&'static str>,
+    /// 公式資料が認める別名の、正規のキー。別名はファイルに値があるときだけ表示する。
+    pub alias_of: Option<&'static str>,
     pub sensitive: bool,
 }
 
@@ -84,161 +86,68 @@ impl Field {
 }
 
 pub fn fields(config: &Config) -> Vec<Field> {
+    // よく使う設定は、ここで型と入力の例だけを決める。名前と説明は、公式資料で確かめて
+    // 管理している同梱の日本語の説明 (data/settings-help.ja.json) から引き、ほかの
+    // 設定と同じ文言を表示・検索する。
+    let common = |key: &str, kind: Kind, suggestions: &str| {
+        let (label, description) = catalog::help(config.provider, key);
+        preset(key, &label, &description, kind, suggestions)
+    };
     let mut fields = match config.provider {
         Provider::Claude => vec![
-            preset(
+            common(
                 "model",
-                "モデル",
-                "起動時に使うモデル。利用可能なモデルIDやエイリアスを入力します。",
                 Kind::String,
                 "opus / sonnet / haiku またはモデルID",
             ),
-            preset(
-                "modelSettings",
-                "モデルごとの設定",
-                "モデルごとの推論レベルなど。新しいモデルではこちらのeffort設定が優先されます。",
-                Kind::Raw,
-                "JSONオブジェクト",
-            ),
-            preset(
-                "effortLevel",
-                "推論レベル（従来形式）",
-                "既定の推論レベル。新しいモデルのユーザー設定ではmodelSettingsを使用します。",
-                Kind::String,
-                "low / medium / high / xhigh",
-            ),
-            preset(
-                "language",
-                "応答言語",
-                "Claudeの応答に使う言語。",
-                Kind::String,
-                "Japanese / English",
-            ),
-            preset(
+            common("modelSettings", Kind::Raw, "JSONオブジェクト"),
+            common("effortLevel", Kind::String, "low / medium / high / xhigh"),
+            common("language", Kind::String, "Japanese / English"),
+            common(
                 "permissions.defaultMode",
-                "権限モード",
-                "新しいセッションの権限モード。bypassPermissionsは承認を省略します。",
                 Kind::String,
                 "default / acceptEdits / plan / auto / bypassPermissions",
             ),
-            preset(
+            common(
                 "permissions.allow",
-                "許可ルール",
-                "承認なしで実行できるツールのルール。",
                 Kind::Raw,
                 "JSON配列: [\"Bash(cargo test *)\"]",
             ),
-            preset(
-                "permissions.ask",
-                "確認ルール",
-                "実行前に承認を求めるルール。",
-                Kind::Raw,
-                "JSON文字列配列",
-            ),
-            preset(
-                "permissions.deny",
-                "禁止ルール",
-                "使用を禁止するツールのルール。",
-                Kind::Raw,
-                "JSON文字列配列",
-            ),
-            preset(
-                "alwaysThinkingEnabled",
-                "拡張思考",
-                "対応するモデルの拡張思考。常に思考するモデルではfalseは効きません。",
-                Kind::Bool,
-                "true / false",
-            ),
-            preset(
-                "env",
-                "環境変数",
-                "セッションに渡す環境変数。値に秘密情報を含むことがあります。",
-                Kind::Raw,
-                "JSONオブジェクト: {\"KEY\": \"value\"}",
-            ),
-            preset(
-                "hooks",
-                "フック",
-                "イベントごとに実行するフックの設定。",
-                Kind::Raw,
-                "JSONオブジェクト",
-            ),
-            preset(
-                "enabledPlugins",
-                "プラグイン",
-                "プラグインごとの有効・無効。",
-                Kind::Raw,
-                "JSONオブジェクト",
-            ),
+            common("permissions.ask", Kind::Raw, "JSON文字列配列"),
+            common("permissions.deny", Kind::Raw, "JSON文字列配列"),
+            common("alwaysThinkingEnabled", Kind::Bool, "true / false"),
+            common("env", Kind::Raw, "JSONオブジェクト: {\"KEY\": \"value\"}"),
+            common("hooks", Kind::Raw, "JSONオブジェクト"),
+            common("enabledPlugins", Kind::Raw, "JSONオブジェクト"),
         ],
         Provider::Codex => vec![
-            preset(
-                "model",
-                "モデル",
-                "利用可能なモデルIDを入力します。",
-                Kind::String,
-                "アカウントで利用可能なモデルID",
-            ),
-            preset(
-                "model_provider",
-                "モデルプロバイダー",
-                "model_providersに登録したプロバイダー名。",
-                Kind::String,
-                "プロバイダーID",
-            ),
-            preset(
+            common("model", Kind::String, "アカウントで利用可能なモデルID"),
+            common("model_provider", Kind::String, "プロバイダーID"),
+            common(
                 "model_reasoning_effort",
-                "推論レベル",
-                "モデルが対応する推論レベル。利用可能な値はモデルによって異なります。",
                 Kind::String,
                 "low / medium / high / xhigh / max / ultra",
             ),
-            preset(
-                "approval_policy",
-                "承認ポリシー",
-                "コマンド実行の承認方法。neverは確認を省略します。",
-                Kind::String,
-                "on-request / never",
-            ),
-            preset(
+            common("approval_policy", Kind::String, "on-request / never"),
+            common(
                 "sandbox_mode",
-                "サンドボックス",
-                "コマンド実行に許可する範囲。danger-full-accessは制限を解除します。",
                 Kind::String,
                 "read-only / workspace-write / danger-full-access",
             ),
-            preset(
+            common(
                 "web_search",
-                "Web検索",
-                "Web検索の取得方法。利用可能な値はクライアントによって異なります。",
                 Kind::String,
                 "disabled / cached / indexed / live",
             ),
-            preset(
+            common(
                 "sandbox_workspace_write.network_access",
-                "ネットワーク接続",
-                "workspace-write環境のネットワーク接続を許可します。",
                 Kind::Bool,
                 "true / false",
             ),
-            preset(
-                "history.persistence",
-                "会話履歴",
-                "ローカルの会話履歴を保存するかどうか。",
-                Kind::String,
-                "save-all / none",
-            ),
-            preset(
-                "hide_agent_reasoning",
-                "推論表示を省略",
-                "推論イベントの表示を抑制します。",
-                Kind::Bool,
-                "true / false",
-            ),
-            preset(
+            common("history.persistence", Kind::String, "save-all / none"),
+            common("hide_agent_reasoning", Kind::Bool, "true / false"),
+            common(
                 "tui.notifications",
-                "通知",
-                "端末での通知。真偽値またはイベント名の配列。",
                 Kind::Raw,
                 "true / false / [\"agent-turn-complete\"]",
             ),
@@ -276,6 +185,7 @@ pub fn fields(config: &Config) -> Vec<Field> {
         field.deprecated = entry.deprecated;
         field.status_reason = entry.status_reason.as_deref();
         field.status_source = entry.status_source.as_deref();
+        field.alias_of = entry.alias_of.as_deref();
         // 引用された部品は具体名なので、テンプレートの判定は分けた部品で行う。
         field.template = field
             .path
@@ -330,12 +240,21 @@ pub fn fields(config: &Config) -> Vec<Field> {
             }
         }
     }
-    fields.retain(|field| field.warning_label().is_none() || field.value.is_some());
+    // 廃止・非推奨と、別名 (正規のキーの行で設定する) は、ファイルに値があるときだけ表示する。
+    fields.retain(|field| {
+        (field.warning_label().is_none() && field.alias_of.is_none()) || field.value.is_some()
+    });
     // 検索で子項目が隠れていても、秘密情報を含む親の値はマスクする。
     let mut sensitive_ancestors = std::collections::HashSet::new();
     for field in &mut fields {
-        field.sensitive =
-            field.value.is_some() && sensitive_path(&field.path) && !public_scalar(config, field);
+        // 一覧で子の行に分けない値 (配列、テーブルの配列、子の定義がないオブジェクト) は、
+        // 値の中のキー名でも判定する。HTTPフックのheadersなどを平文で出さない。
+        field.sensitive = field.value.is_some()
+            && ((sensitive_path(&field.path) && !public_scalar(config, field))
+                || config
+                    .parsed
+                    .as_ref()
+                    .is_some_and(|parsed| nested_sensitive(parsed, &field.path)));
         if field.sensitive {
             for length in 1..=field.path.len() {
                 sensitive_ancestors.insert(field.path[..length].to_vec());
@@ -374,6 +293,66 @@ fn public_scalar(config: &Config, field: &Field) -> bool {
             }),
         None => false,
     }
+}
+
+/// 値の中に、秘密情報を示す名前のキーがあるか。配列の要素は親と同じパスとして扱う。
+fn nested_sensitive(parsed: &Parsed, path: &[String]) -> bool {
+    let mut keys = path.to_vec();
+    match parsed {
+        Parsed::Json(root) => path
+            .iter()
+            .try_fold(root, |value, key| value.get(key))
+            .is_some_and(|value| json_has_sensitive_key(value, &mut keys)),
+        Parsed::Toml(root) => path
+            .iter()
+            .try_fold(root.as_item(), |item, key| item.get(key))
+            .is_some_and(|item| toml_has_sensitive_key(item, &mut keys)),
+    }
+}
+
+fn json_has_sensitive_key(value: &Json, path: &mut Vec<String>) -> bool {
+    match value {
+        Json::Object(object) => object.iter().any(|(key, child)| {
+            path.push(key.clone());
+            let found = sensitive_path(path) || json_has_sensitive_key(child, path);
+            path.pop();
+            found
+        }),
+        Json::Array(items) => items
+            .iter()
+            .any(|child| json_has_sensitive_key(child, path)),
+        _ => false,
+    }
+}
+
+fn toml_has_sensitive_key(item: &toml_edit::Item, path: &mut Vec<String>) -> bool {
+    match item {
+        toml_edit::Item::Table(table) => toml_table_has_sensitive_key(table, path),
+        toml_edit::Item::ArrayOfTables(array) => array
+            .iter()
+            .any(|table| toml_table_has_sensitive_key(table, path)),
+        toml_edit::Item::Value(value) => toml_value_has_sensitive_key(value, path),
+        toml_edit::Item::None => false,
+    }
+}
+
+fn toml_value_has_sensitive_key(value: &toml_edit::Value, path: &mut Vec<String>) -> bool {
+    match value {
+        toml_edit::Value::InlineTable(table) => toml_table_has_sensitive_key(table, path),
+        toml_edit::Value::Array(array) => array
+            .iter()
+            .any(|value| toml_value_has_sensitive_key(value, path)),
+        _ => false,
+    }
+}
+
+fn toml_table_has_sensitive_key(table: &dyn TableLike, path: &mut Vec<String>) -> bool {
+    table.iter().any(|(key, child)| {
+        path.push(key.to_owned());
+        let found = sensitive_path(path) || toml_has_sensitive_key(child, path);
+        path.pop();
+        found
+    })
 }
 
 fn sensitive_path(path: &[String]) -> bool {
@@ -419,6 +398,7 @@ fn preset(key: &str, label: &str, description: &str, kind: Kind, suggestions: &s
         deprecated: false,
         status_reason: None,
         status_source: None,
+        alias_of: None,
         sensitive: false,
     }
 }
@@ -450,6 +430,7 @@ fn extra(path: Vec<String>, value: String, kind: Kind) -> Field {
         deprecated: false,
         status_reason: None,
         status_source: None,
+        alias_of: None,
         sensitive: false,
     }
 }

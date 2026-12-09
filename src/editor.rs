@@ -30,20 +30,29 @@ impl Editor {
     pub fn insert(&mut self, text: &str, multiline: bool) {
         // 端末の貼り付けでは改行がCRLFやCRだけで届くことがあるため、LFにそろえる。
         let text = text.replace("\r\n", "\n").replace('\r', "\n");
-        for (index, line) in text.split('\n').enumerate() {
-            if index > 0 && multiline {
-                let offset = self.byte_offset();
-                let rest = self.lines[self.row].split_off(offset);
-                self.row += 1;
-                self.col = 0;
-                self.lines.insert(self.row, rest);
-            }
-            // 長い行を貼り付けても文字ごとに挿入位置を探し直さないよう、1行分をまとめて挿入する。
-            let line = line.replace('\t', "  ").replace(char::is_control, "");
-            let offset = self.byte_offset();
+        // 長い行を貼り付けても文字ごとに挿入位置を探し直さないよう、1行分をまとめて挿入する。
+        let mut pieces = text
+            .split('\n')
+            .map(|line| line.replace('\t', "  ").replace(char::is_control, ""));
+        let first = pieces.next().unwrap_or_default();
+        let offset = self.byte_offset();
+        let mut added: Vec<String> = pieces.collect();
+        if !multiline || added.is_empty() {
+            let line = std::iter::once(first).chain(added).collect::<String>();
             self.lines[self.row].insert_str(offset, &line);
             self.col += line.chars().count();
+            return;
         }
+        // 行ごとに Vec::insert すると後ろの行を毎回ずらし、行数の2乗の時間がかかるので、
+        // 追加する行をまとめて差し込む。
+        let tail = self.lines[self.row].split_off(offset);
+        self.lines[self.row].push_str(&first);
+        let last = added.last_mut().expect("改行の後ろの行がある");
+        self.col = last.chars().count();
+        last.push_str(&tail);
+        let count = added.len();
+        self.lines.splice(self.row + 1..self.row + 1, added);
+        self.row += count;
     }
 
     pub fn handle(&mut self, key: KeyEvent, multiline: bool) {

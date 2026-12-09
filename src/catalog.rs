@@ -34,6 +34,9 @@ pub struct Entry {
     /// 状態の根拠の出典。設定の定義の出典 (`source`) とは別に持つ。
     #[serde(default)]
     pub status_source: Option<String>,
+    /// 公式資料が別名として認める項目の、正規のキー。型・候補・適用範囲は正規のキーと同じ。
+    #[serde(default)]
+    pub alias_of: Option<String>,
 }
 
 #[derive(Deserialize)]
