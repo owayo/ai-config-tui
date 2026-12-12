@@ -493,7 +493,7 @@ fn toml_display(item: &toml_edit::Item) -> String {
 }
 
 struct FieldPaths {
-    exact: HashSet<Vec<String>>,
+    exact: HashMap<Vec<String>, usize>,
     parents: HashSet<Vec<String>>,
     templates: HashMap<usize, Vec<usize>>,
 }
@@ -501,12 +501,12 @@ struct FieldPaths {
 impl FieldPaths {
     fn new(fields: &[Field]) -> Self {
         let mut paths = Self {
-            exact: HashSet::with_capacity(fields.len()),
+            exact: HashMap::with_capacity(fields.len()),
             parents: HashSet::new(),
             templates: HashMap::new(),
         };
         for (index, field) in fields.iter().enumerate() {
-            paths.exact.insert(field.path.clone());
+            paths.exact.insert(field.path.clone(), index);
             for length in 1..field.path.len() {
                 paths.parents.insert(field.path[..length].to_vec());
             }
@@ -529,8 +529,11 @@ fn collect_json(value: &Json, prefix: &[String], fields: &mut Vec<Field>, paths:
     for (key, value) in object {
         let mut path = prefix.to_vec();
         path.push(key.clone());
-        if paths.exact.contains(&path) {
-            if value.is_object() && paths.parents.contains(&path) {
+        if let Some(&index) = paths.exact.get(&path) {
+            if fields[index].disabled_reason().is_none()
+                && value.is_object()
+                && paths.parents.contains(&path)
+            {
                 collect_json(value, &path, fields, paths);
             }
             continue;
@@ -561,8 +564,11 @@ fn collect_toml(
     for (key, value) in table.iter() {
         let mut path = prefix.to_vec();
         path.push(key.into());
-        if paths.exact.contains(&path) {
-            if let Some(table) = value.as_table_like() {
+        if let Some(&index) = paths.exact.get(&path) {
+            // 旧 profiles 表など、参照専用の項目を編集可能な追加設定に分解しない。
+            if fields[index].disabled_reason().is_none()
+                && let Some(table) = value.as_table_like()
+            {
                 collect_toml(table, &path, fields, paths);
             }
             continue;

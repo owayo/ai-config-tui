@@ -374,7 +374,7 @@ fn remove_toml_key(table: &mut dyn TableLike, key: &str) -> Option<String> {
     Some(comments)
 }
 
-/// テーブルやテーブルの配列を置き換えるときも、消える見出しに付くコメントを残す。
+/// テーブルやテーブルの配列を置き換えるときも、見出しと配下の設定のコメントを残す。
 fn push_item_header_comments(item: &Item, comments: &mut String) {
     match item {
         Item::Table(table) => push_header_comments(table, comments),
@@ -389,8 +389,16 @@ fn push_item_header_comments(item: &Item, comments: &mut String) {
 
 fn push_header_comments(table: &toml_edit::Table, comments: &mut String) {
     push_comments(table.decor(), true, comments);
-    for (_, item) in table.iter() {
-        push_item_header_comments(item, comments);
+    for (name, item) in table.iter() {
+        if let Item::Value(value) = item {
+            // 直前のコメントはキーに、行末のコメントは値に付いている。
+            if let Some(key) = table.key(name) {
+                push_comments(key.leaf_decor(), true, comments);
+            }
+            push_comments(value.decor(), false, comments);
+        } else {
+            push_item_header_comments(item, comments);
+        }
     }
 }
 

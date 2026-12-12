@@ -250,7 +250,14 @@ impl App {
             }
             KeyCode::Char('d') if self.focus == Focus::Settings => {
                 if let Some(field) = self.current_field().filter(|field| field.value.is_some()) {
-                    self.confirm(Action::Reset(field.path));
+                    // 廃止・非推奨の実値は取り除ける。通常の参照項目は削除も受け付けない。
+                    if let Some(reason) = field.disabled_reason()
+                        && field.warning_label().is_none()
+                    {
+                        self.message(reason, true);
+                    } else {
+                        self.confirm(Action::Reset(field.path));
+                    }
                 }
             }
             KeyCode::Char('r') => {

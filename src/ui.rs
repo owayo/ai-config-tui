@@ -311,28 +311,30 @@ fn content(frame: &mut Frame, app: &mut App, area: Rect) {
         )));
         detail.push(Line::from(""));
         if !field.group {
-            detail.push(Line::from(Span::styled(
-                match field.kind {
-                    Kind::String => "文字列 · 引用符不要",
-                    Kind::Bool => "真偽値 · Spaceで切替",
-                    Kind::Raw => "構造化された値 · Enterで編集",
-                    Kind::Document => "全体編集で変更",
-                },
-                Style::default().fg(AMBER),
-            )));
-            if !field.suggestions.is_empty() {
-                detail.push(Line::from(safe(&field.suggestions)));
-            }
-            if !field.choices.is_empty() {
-                detail.push(Line::from(Span::styled(
-                    "Enter: 候補から選択",
-                    Style::default().fg(ACCENT),
-                )));
-            }
-            if let Some(reason) = field.disabled_reason() {
+            let disabled = field.disabled_reason();
+            if let Some(reason) = disabled {
                 detail.push(Line::from(Span::styled(
                     safe(reason),
                     Style::default().fg(setting_color(field, AMBER)),
+                )));
+            } else {
+                detail.push(Line::from(Span::styled(
+                    match field.kind {
+                        Kind::String => "文字列 · 引用符不要",
+                        Kind::Bool => "真偽値 · Spaceで切替",
+                        Kind::Raw => "構造化された値 · Enterで編集",
+                        Kind::Document => "全体編集で変更",
+                    },
+                    Style::default().fg(AMBER),
+                )));
+            }
+            if !field.suggestions.is_empty() {
+                detail.push(Line::from(safe(&field.suggestions)));
+            }
+            if disabled.is_none() && !field.choices.is_empty() {
+                detail.push(Line::from(Span::styled(
+                    "Enter: 候補から選択",
+                    Style::default().fg(ACCENT),
                 )));
             }
             detail.push(Line::from(""));
@@ -350,7 +352,11 @@ fn content(frame: &mut Frame, app: &mut App, area: Rect) {
                     Style::default().fg(setting_color(field, TEXT)),
                 ))
             }));
-            if !field.default_value.is_empty() {
+            if profile.provider == Provider::Codex && field.default_value == "null" {
+                detail.push(Line::from(
+                    "スキーマの既定値: null（TOMLには書き込みません）",
+                ));
+            } else if !field.default_value.is_empty() {
                 detail.push(Line::from(format!(
                     "公式の既定値: {}",
                     safe(&field.default_value)

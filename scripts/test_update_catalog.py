@@ -51,7 +51,7 @@ CODEX_MODELS = (
 class SchemaTests(unittest.TestCase):
     """参照・複合型・任意名の展開で編集用の型情報を失わない。"""
 
-    def entries(self, schema, documented=None):
+    def entries(self, schema, documented=None, models=CODEX_MODELS):
         """取得失敗の件数検査を満たす資料に、点検対象の定義を加える。
 
         Returns:
@@ -75,9 +75,7 @@ class SchemaTests(unittest.TestCase):
             for key, type_name in types.items()
         )
         text = "## `config.toml`\n" + rows + "\n## `requirements.toml`"
-        return {
-            entry["key"]: entry for entry in codex_entries(text, schema, CODEX_MODELS)
-        }
+        return {entry["key"]: entry for entry in codex_entries(text, schema, models)}
 
     def test_dynamic_maps_array_items_and_deep_paths_are_included_without_duplicates(
         self,
@@ -210,6 +208,19 @@ class SchemaTests(unittest.TestCase):
         self.assertEqual(entries["typed"]["choices"], [True, 1, False, 0, None, "1"])
         self.assertEqual(unique([True, 1, False, 0, True]), [True, 1, False, 0])
 
+    def test_explicit_null_default_is_distinct_from_missing(self):
+        """既定値が null の場合も表示用の文字列として残す。"""
+        entries = self.entries(
+            {
+                "properties": {
+                    "nullable": {"type": ["string", "null"], "default": None},
+                    "other": {"type": "string"},
+                }
+            }
+        )
+        self.assertEqual(entries["nullable"]["default"], "null")
+        self.assertEqual(entries["other"]["default"], "")
+
     def test_documented_exporter_names_do_not_become_invalid_string_choices(self):
         """テーブルでしか指定できない送信方式を文字列候補へ混ぜない。"""
         schema = {
@@ -285,6 +296,16 @@ class SchemaTests(unittest.TestCase):
             with self.subTest(card=card), self.assertRaises(ValueError):
                 recommended_model_ids(card)
 
+    def test_additional_model_cards_stop_before_other_sections(self):
+        """推奨欄に続く追加モデルまでを候補にし、別の節のカードは含めない。"""
+        models = CODEX_MODELS.replace(
+            "### Other models",
+            '### Additional models\n<ModelDetails slug="extra" />\n'
+            '## Deprecated models\n<ModelDetails slug="old" />',
+        )
+        choices = self.entries({}, models=models)["model"]["choices"]
+        self.assertEqual(choices, [f"sample-model-{i}" for i in range(4)] + ["extra"])
+
     def test_schema_only_choices_are_kept_except_legacy_values(self):
         """公式表にない値もスキーマが受け付けるなら候補に残し、互換用の旧値は除く。"""
         schema = {
@@ -315,7 +336,7 @@ class SchemaTests(unittest.TestCase):
             schema,
             {
                 "notification_method": "auto | osc9 | bel",
-                "approvals_reviewer": "user | auto_review",
+                "approvals_reviewer": "user | auto_review | guardian_subagent",
             },
         )
         self.assertEqual(
@@ -327,6 +348,23 @@ class SchemaTests(unittest.TestCase):
         )
         self.assertEqual(entries["plugin_reviewer"]["choices"], ["user", "auto_review"])
         self.assertFalse(entries["plugin_reviewer"]["custom"])
+
+    def test_deprecated_setting_keeps_choices_except_deprecated_alternatives(self):
+        """設定の非推奨と、個々の候補だけの非推奨を区別する。"""
+        schema = {
+            "definitions": {
+                "Old": {"description": "Deprecated.", "enum": ["old"]},
+                "Modes": {"description": "Deprecated.", "enum": ["a", "b"]},
+            },
+            "properties": {
+                "modes": {"$ref": "#/definitions/Modes"},
+                "mixed": {"oneOf": [{"$ref": "#/definitions/Old"}, {"enum": ["new"]}]},
+            },
+        }
+        entries = self.entries(schema, {"mixed": "old | new"})
+        self.assertTrue(entries["modes"]["deprecated"])
+        self.assertEqual(entries["modes"]["choices"], ["a", "b"])
+        self.assertEqual(entries["mixed"]["choices"], ["new"])
 
     def test_array_items_and_named_tables_keep_distinct_settings(self):
         """配列と名前付きの表が同じ子キーを持っても型と候補を混ぜない。"""
@@ -1134,7 +1172,13 @@ class StatusTests(unittest.TestCase):
                         **base,
                         "type_name": "Boolean. Use the JSON Boolean true.",
                         "scope": "Managed",
-                    }
+                    },
+                    "locked": {
+                        **base,
+                        "type_name": "string",
+                        "scope": "Managed",
+                        "choices": ["low", "high"],
+                    },
                 },
             }
         }
@@ -1154,6 +1198,13 @@ class StatusTests(unittest.TestCase):
         self.assertEqual(desktop["default"], "未指定")
         self.assertIn("管理者専用", desktop["read_only"])
         self.assertNotIn("alias_of", desktop)
+        self.assertEqual(items["locked"]["choices"], ["low", "high"])
+        self.assertFalse(items["locked"]["custom"])
+        self.assertIn("管理者専用", items["locked"]["read_only"])
+        for choices in ([], "low", [True], ["low", "low"]):
+            supplement["claude"]["settings"]["locked"]["choices"] = choices
+            with self.subTest(choices=choices), self.assertRaises(ValueError):
+                apply_supplement(catalog(), supplement)
         broken = [
             # 資料の見出しに載ったキーは、補足から外すまで生成を止める。
             {"aliases": {"disableAutoMode": {**base, "alias_of": "disableAutoMode"}}},

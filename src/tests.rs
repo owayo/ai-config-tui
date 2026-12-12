@@ -3551,3 +3551,141 @@ fn sensitive_values_outside_the_choices_stay_hidden_in_the_picker() {
     terminal.draw(|frame| ui::draw(frame, &mut app)).unwrap();
     assert!(screen_text(&terminal).contains("現在の値: example-private-value（候補外）"));
 }
+
+#[test]
+fn managed_and_other_file_settings_cannot_be_reset_by_shortcut() {
+    let fixture = Fixture::new();
+    let original = r#"{"permissions":{"webFetchAllowRulesSkipAsk":true},"autoConnectIde":false}"#;
+    fixture.write(".claude/settings.json", original);
+    let mut app = fixture.app();
+    for name in ["permissions.webFetchAllowRulesSkipAsk", "autoConnectIde"] {
+        select_field(&mut app, name);
+        assert!(app.current_field().unwrap().read_only.is_some(), "{name}");
+        for code in [KeyCode::Enter, KeyCode::Char(' '), KeyCode::Char('d')] {
+            app.handle_key(key(code));
+            assert!(app.modal.is_none(), "{name}: {code:?}");
+            assert!(app.is_error);
+        }
+    }
+    assert_eq!(app.config().unwrap().text, original);
+    assert_eq!(app.dirty_count(), 0);
+}
+
+#[test]
+fn reference_details_do_not_advertise_disabled_shortcuts() {
+    let fixture = Fixture::new();
+    let mut app = fixture.app();
+    select_field(&mut app, "sandbox.allowManagedExcludedCommandsOnly");
+    let mut terminal = Terminal::new(TestBackend::new(210, 52)).unwrap();
+    terminal.draw(|frame| ui::draw(frame, &mut app)).unwrap();
+    let screen = screen_text(&terminal);
+    assert!(screen.contains("管理者専用"));
+    assert!(!screen.contains("Spaceで切替"));
+    assert!(!screen.contains("Enter: 候補から選択"));
+}
+
+#[test]
+fn retired_profile_tables_do_not_offer_editable_descendants() {
+    let fixture = Fixture::new();
+    let original = "model = 'local'\n[profiles.'work.example']\nmodel = 'older'\n";
+    fixture.write(".codex/config.toml", original);
+    let mut app = fixture.app();
+    app.handle_key(key(KeyCode::Char(']')));
+    app.query = "profiles".into();
+    let rows = app.rows();
+    assert!(rows.iter().any(|f| f.key() == "profiles" && f.retired));
+    assert!(
+        !rows
+            .iter()
+            .any(|f| f.path[0] == "profiles" && f.path.len() > 1)
+    );
+    select_field(&mut app, "profiles");
+    assert!(app.modal.is_none());
+    app.handle_key(key(KeyCode::Char('d')));
+    app.handle_key(key(KeyCode::Enter));
+    assert_eq!(app.config().unwrap().text, "model = 'local'\n");
+    app.handle_key(key(KeyCode::Char('u')));
+    assert_eq!(app.config().unwrap().text, original);
+}
+
+#[test]
+fn resetting_table_keeps_comments_on_nested_values() {
+    let fixture = Fixture::new();
+    let original = "model = 'local'\n[tui]\n# 表示幅\nmax_conversation_width = 80 # 桁数\n[tui.keymap.chat]\nscroll_up = 'ctrl+k' # 1行\n";
+    let mut config = fixture.config(Provider::Codex, original);
+    config.remove(&path(&["tui"])).unwrap();
+    for comment in ["# 表示幅", "# 桁数", "# 1行"] {
+        assert_eq!(config.text.matches(comment).count(), 1, "{}", config.text);
+    }
+    assert!(!config.text.contains("ctrl+k"));
+    assert!(config.text.starts_with("model = 'local'\n"));
+    assert!(config.undo());
+    assert_eq!(config.text, original);
+}
+
+#[test]
+fn new_claude_preset_is_searchable_and_saves_a_single_string() {
+    let fixture = Fixture::new();
+    let file = fixture.write(".claude/settings.json", r#"{"other":false}"#);
+    let mut app = fixture.app();
+    let name = "sandbox.credentials.preset";
+    for query in [name, "認証情報の標準保護", "SSHやAWS"] {
+        app.query = query.into();
+        assert!(
+            app.rows()
+                .iter()
+                .any(|f| f.key() == name && f.value.is_none())
+        );
+    }
+    select_field(&mut app, name);
+    let Some(Modal::Select { options, .. }) = &app.modal else {
+        panic!()
+    };
+    assert!(
+        options
+            .iter()
+            .any(|o| o.label == "standard" && o.help.description.contains("allowRead"))
+    );
+    choose(&mut app, "standard");
+    app.handle_key(control('s'));
+    app.handle_key(key(KeyCode::Enter));
+    assert_eq!(
+        serde_json::from_str::<serde_json::Value>(&fs::read_to_string(file).unwrap()).unwrap(),
+        serde_json::json!({"other": false, "sandbox": {"credentials": {"preset": "standard"}}})
+    );
+}
+
+#[test]
+fn codex_oauth_picker_saves_only_the_new_mode_and_can_unset_it() {
+    let fixture = Fixture::new();
+    let original = "model = 'custom'\nmcp_oauth_credentials_store = 'auto' # 保存先\n[plugins.'a.b'.mcp_servers.'c.d']\nenabled = false\n";
+    let file = fixture.write(".codex/config.toml", original);
+    let mut app = fixture.app();
+    app.handle_key(key(KeyCode::Char(']')));
+    let name = "mcp_oauth_credentials_store";
+    select_field(&mut app, name);
+    let Some(Modal::Select { field, options, .. }) = &app.modal else {
+        panic!()
+    };
+    assert_eq!(field.default_value, "null");
+    assert!(
+        options
+            .iter()
+            .any(|o| o.label == "disabled" && o.help.description.contains("ホスト"))
+    );
+    choose(&mut app, "disabled");
+    app.handle_key(control('s'));
+    app.handle_key(key(KeyCode::Enter));
+    assert_eq!(
+        fs::read_to_string(file).unwrap(),
+        original.replace("'auto'", "\"disabled\"")
+    );
+    select_field(&mut app, name);
+    app.handle_key(key(KeyCode::Home));
+    app.handle_key(key(KeyCode::Enter));
+    assert!(app.config().unwrap().text.contains("# 保存先"));
+    assert!(!app.config().unwrap().text.contains(name));
+    assert!(!app.config().unwrap().text.contains("null"));
+    app.handle_key(key(KeyCode::Char('u')));
+    assert_eq!(app.dirty_count(), 0);
+}

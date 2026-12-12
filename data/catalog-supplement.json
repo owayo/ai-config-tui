@@ -1,23 +1,23 @@
 {
-  "description": "公式の設定リファレンスの見出しの外 (同じページの本文や関連ページ) で確かめた設定。scripts/update_catalog.py がカタログに加える。aliases は正規のキーの別名で、型・候補・適用範囲を正規のキーから引き継ぎ、アプリはファイルにあるときだけ表示する。settings は見出しのない設定の定義で、型は設定リファレンスと同じ書き方で書く。資料の見出しに載ったら、ここから外す。点検のたびに見直す。",
+  "description": "公式の設定リファレンスの見出しの外 (同じページの本文や関連ページ、公開版の更新履歴・SDKの型定義) で確かめた設定。scripts/update_catalog.py がカタログに加える。aliases は正規のキーの別名で、型・候補・適用範囲を正規のキーから引き継ぎ、アプリはファイルにあるときだけ表示する。settings は見出しのない設定の定義で、型は設定リファレンスと同じ書き方で書く。choices は固定の文字列候補。資料の見出しに載ったら、ここから外す。点検のたびに見直す。",
   "claude": {
     "aliases": {
       "permissions.disableAutoMode": {
         "alias_of": "disableAutoMode",
         "source": "https://code.claude.com/docs/en/settings-reference#disableautomode",
-        "verified_in": "2.1.337"
+        "verified_in": "2.1.346"
       },
       "additionalMarketplaces": {
         "alias_of": "extraKnownMarketplaces",
         "source": "https://code.claude.com/docs/en/settings-reference#marketplace-key-aliases",
         "effective_since": "2.1.232",
-        "verified_in": "2.1.337"
+        "verified_in": "2.1.346"
       },
       "allowedMarketplaces": {
         "alias_of": "strictKnownMarketplaces",
         "source": "https://code.claude.com/docs/en/settings-reference#marketplace-key-aliases",
         "effective_since": "2.1.232",
-        "verified_in": "2.1.337"
+        "verified_in": "2.1.346"
       }
     },
     "settings": {
@@ -25,7 +25,52 @@
         "type_name": "Boolean. Use the JSON Boolean true.",
         "scope": "Managed",
         "source": "https://code.claude.com/docs/en/desktop#managed-settings",
-        "verified_in": "2.1.337"
+        "verified_in": "2.1.346"
+      },
+      "lockedEffortLevel": {
+        "type_name": "string",
+        "scope": "Managed",
+        "choices": [
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ],
+        "source": "https://github.com/anthropics/claude-code/blob/v2.1.346/CHANGELOG.md#21340",
+        "effective_since": "2.1.340",
+        "verified_in": "2.1.346"
+      },
+      "permissions.webFetchAllowRulesSkipAsk": {
+        "type_name": "Boolean",
+        "scope": "Managed",
+        "source": "https://github.com/anthropics/claude-code/blob/v2.1.346/CHANGELOG.md#21345",
+        "effective_since": "2.1.345",
+        "verified_in": "2.1.346"
+      },
+      "sandbox.allowManagedExcludedCommandsOnly": {
+        "type_name": "Boolean",
+        "scope": "Managed",
+        "source": "https://github.com/anthropics/claude-code/blob/v2.1.346/CHANGELOG.md#21345",
+        "effective_since": "2.1.345",
+        "verified_in": "2.1.346"
+      },
+      "disableReplyCheck": {
+        "type_name": "Boolean",
+        "scope": "Managed",
+        "source": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk/-/claude-agent-sdk-0.3.346.tgz",
+        "verified_in": "2.1.346"
+      },
+      "allowNestedModelAccessUnderForceLogin": {
+        "type_name": "Boolean",
+        "scope": "Managed",
+        "source": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk/-/claude-agent-sdk-0.3.346.tgz",
+        "verified_in": "2.1.346"
+      },
+      "downloadsMirrorUrl": {
+        "type_name": "string",
+        "scope": "Managed",
+        "source": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk/-/claude-agent-sdk-0.3.346.tgz",
+        "verified_in": "2.1.346"
       }
     }
   },

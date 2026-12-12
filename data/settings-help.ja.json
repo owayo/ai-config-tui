@@ -174,7 +174,7 @@
     },
     "sandbox.allowUnsandboxedCommands": {
       "label": "隔離外での再実行",
-      "description": "隔離で失敗したコマンドを隔離外で再実行できるか指定します。"
+      "description": "隔離外でのコマンドの再実行を許可します。ユーザー設定、管理者設定、--settingsのfalseはプロジェクト側のtrueより優先されます。"
     },
     "sandbox.autoAllowBashIfSandboxed": {
       "label": "隔離したシェルを自動許可",
@@ -186,7 +186,7 @@
     },
     "sandbox.credentials": {
       "label": "隔離内の認証情報",
-      "description": "隔離したコマンドから認証情報を隠す・マスクする設定。"
+      "description": "隔離したコマンドから隠す認証情報の場所や、認証情報の受け渡し方法を指定します。標準の場所を隠すかはpresetで選びます。"
     },
     "sandbox.credentials.allowPlaintextInject": {
       "label": "平文HTTPへの認証情報注入",
@@ -218,7 +218,7 @@
     },
     "sandbox.excludedCommands": {
       "label": "隔離の対象外コマンド",
-      "description": "サンドボックスの外で実行するコマンド。"
+      "description": "サンドボックスの外で実行するコマンドのパターン。管理者がallowManagedExcludedCommandsOnlyを有効にすると、管理者が指定した例外だけが適用されます。"
     },
     "sandbox.failIfUnavailable": {
       "label": "隔離できなければ起動を中止",
@@ -290,15 +290,15 @@
     },
     "sandbox.network.httpProxyPort": {
       "label": "HTTPプロキシのポート",
-      "description": "隔離内のHTTP通信を送る独自プロキシのポート。"
+      "description": "隔離中のHTTP通信を送る独自プロキシのポート。allowManagedDomainsOnlyが有効な場合は管理者設定だけが適用されます。"
     },
     "sandbox.network.socksProxyPort": {
       "label": "SOCKSプロキシのポート",
-      "description": "隔離内のSOCKS通信を送る独自プロキシのポート。"
+      "description": "隔離中のSOCKS通信を送る独自プロキシのポート。allowManagedDomainsOnlyが有効な場合は管理者設定だけが適用されます。"
     },
     "sandbox.network.strictAllowlist": {
       "label": "許可リスト外の接続を禁止",
-      "description": "未許可の接続先は確認を出さずに拒否します。"
+      "description": "許可リスト外の接続を確認なしで拒否します。リポジトリの設定では切り替えられません。"
     },
     "sandbox.network.tlsTerminate": {
       "label": "プロキシでのTLS終端",
@@ -698,7 +698,7 @@
     },
     "deniedMcpServers": {
       "label": "禁止するMCPサーバー",
-      "description": "URL・コマンド・名前などでMCPサーバーを拒否します。"
+      "description": "MCPサーバーの拒否リスト。各項目にはserverName、serverCommand、serverUrlのうち1つだけを指定します。"
     },
     "desktopMcpServersListScope": {
       "label": "DesktopのMCP制限の適用範囲",
@@ -1027,16 +1027,56 @@
     "disableDirectMcpSkills": {
       "label": "MCPサーバーのスキルを制限",
       "description": "claude.aiコネクター以外のMCPサーバーから提供されるスキルの読み込みを管理します。サーバーのツールは引き続き使えます。Claude Code 2.1.331以降の管理者用設定です。"
+    },
+    "sandbox.allowNewRepositories": {
+      "label": "隔離中のGitリポジトリ作成",
+      "description": "macOSで、隔離したコマンドが作業ディレクトリから2階層以内の新しいフォルダーにGitリポジトリを作成・複製できるようにします。ドットで始まるパスは対象外です。2.1.346以降で使え、既定はfalseです。"
+    },
+    "sandbox.credentials.preset": {
+      "label": "認証情報の標準保護",
+      "description": "隔離したコマンドからSSHやAWSなどの認証情報が置かれる標準の場所を隠すか指定します。一部のDesktopセッションではstandardでも読み取れます。"
+    },
+    "precomputeCompactionEnabled": {
+      "label": "会話の事前要約",
+      "description": "自動圧縮の待ち時間を減らすため、対応するセッションで会話をあらかじめ要約します。バックグラウンドの要約も利用量に含まれます。"
+    },
+    "customHeadersHelper": {
+      "label": "動的なHTTPヘッダーの生成",
+      "description": "モデルへのリクエストに加えるヘッダーを、文字列の値を持つJSONオブジェクトとして出力するコマンド。ゲートウェイ以外へのモデルリクエストにも付くため、送信先に注意してください。2.1.341以降で使えます。"
+    },
+    "lockedEffortLevel": {
+      "label": "推論レベルの固定",
+      "description": "管理者が推論レベルを固定します。管理者設定や--settingsの上限が低い場合は上限が優先され、モデルが対応しないレベルは最も近いものに調整されます。2.1.340以降の設定です。"
+    },
+    "permissions.webFetchAllowRulesSkipAsk": {
+      "label": "許可済みサイトの取得確認を省略",
+      "description": "管理者がWebFetchの確認を必須にしている場合でも、管理者の許可ルールに一致するサイトだけは確認を省きます。2.1.345以降の設定です。"
+    },
+    "sandbox.allowManagedExcludedCommandsOnly": {
+      "label": "隔離の例外を管理者に限定",
+      "description": "管理者が指定したexcludedCommandsだけを適用し、利用者による例外の追加を拒否します。この設定だけでは隔離を強制しません。2.1.345以降の設定です。"
+    },
+    "disableReplyCheck": {
+      "label": "Claude Tagの返信確認を停止",
+      "description": "自前のランナーで動くClaude Tagで、返信せずにターンが終わった場合の再指示などを止めます。Anthropicが運用するセッションには効きません。"
+    },
+    "allowNestedModelAccessUnderForceLogin": {
+      "label": "ランナー内のモデル利用の許可",
+      "description": "組織やログイン方法を固定した自前のランナーで、セッション内から起動したClaude Codeにもランナーのモデル利用を認めます。ランナー専用端末の管理者設定に限ります。"
+    },
+    "downloadsMirrorUrl": {
+      "label": "配布物の取得先",
+      "description": "Claude for Government向けの公式ミラーからネイティブ版をインストール・更新します。指定できるのは専用の配布URLだけです。"
     }
   },
   "codex": {
     "model": {
       "label": "モデル",
-      "description": "会話で使用するモデル。"
+      "description": "会話に使うモデルのID。Codex 0.177.3の同梱カタログではGPT-6.3 Astraが既定です。利用できるモデルは接続先やアカウントによって異なります。"
     },
     "review_model": {
       "label": "レビュー用モデル",
-      "description": "レビュー機能で使うモデル。"
+      "description": "レビュー時に使うモデルのID。未設定なら、そのセッションのモデルを使います。"
     },
     "model_provider": {
       "label": "モデルプロバイダー",
@@ -1048,7 +1088,7 @@
     },
     "model_context_window": {
       "label": "コンテキストの上限",
-      "description": "モデルが扱えるコンテキストのトークン数。"
+      "description": "モデルが扱えるコンテキストのトークン数。GPT-6.3 AstraとGPT-6.2 Solでは最大872,000トークンまで指定できます。"
     },
     "model_auto_compact_token_limit": {
       "label": "会話の自動圧縮しきい値",
@@ -1208,7 +1248,7 @@
     },
     "mcp_oauth_credentials_store": {
       "label": "MCP認証情報の保存方式",
-      "description": "MCPのOAuth認証情報の保存先。"
+      "description": "MCPのOAuth認証情報を保存する場所を選びます。ホストから認証情報を受け取る場合はローカルでの保存とログインを無効にできます。"
     },
     "mcp_oauth_callback_port": {
       "label": "OAuthのコールバックポート",
@@ -2068,7 +2108,7 @@
     },
     "plugins.<plugin>.mcp_servers.<server>.enabled": {
       "label": "プラグイン内のMCPを有効化",
-      "description": "プラグインに含まれるMCPサーバーを起動するか指定します。"
+      "description": "プラグインのマニフェストを変えずに、付属のMCPサーバーを個別に有効または無効にします。"
     },
     "plugins.<plugin>.mcp_servers.<server>.enabled_tools": {
       "label": "プラグインMCPの許可ツール",
@@ -2779,8 +2819,8 @@
       "description": "Code Modeで成功したMCPの結果を表示するとき、contentがstructuredContentと同じJSONを表すテキストだけなら、contentを省きます。JavaScriptの結果には両方が残ります。開発中の機能で、既定は無効です。"
     },
     "features.command_sessions_world_state": {
-      "label": "コマンドセッションの状態の追跡（廃止）",
-      "description": "保持中のコマンドセッションを、モデルに渡す状態の情報（world state）に含める機能フラグでした。Codex 0.174.0からは常に含めるため、この値は使われません。"
+      "label": "コマンドセッションの共有",
+      "description": "保持しているコマンドセッションをモデルに渡す状態情報に含めます。Codex 0.177.3では再び有効な設定で、既定はtrueです。"
     },
     "features.compact_filesystem_context": {
       "label": "ファイルシステム情報の簡略表記",
@@ -3033,6 +3073,86 @@
     "tui.max_conversation_width": {
       "label": "会話の表示幅の上限",
       "description": "会話と入力欄の幅の上限を、端末の桁数で指定します。20〜65535の整数で、未設定なら使える幅をすべて使います。インラインのスクロール履歴は、端末の折り返しのままです。"
+    },
+    "features.model_catalog_in_context": {
+      "label": "コンテキスト内のモデル一覧",
+      "description": "子エージェント向けのモデル候補をツールの説明から追記式のコンテキストに移します。"
+    },
+    "features.omit_skill_descriptions": {
+      "label": "スキルの説明の省略",
+      "description": "モデルに渡す利用可能なスキルの一覧から説明を省きます。"
+    },
+    "features.code_mode_schema_composition": {
+      "label": "コードモードの複合スキーマ",
+      "description": "コードモードで複合スキーマを表示するときに、同じ階層の制約も残します。開発中の機能です。"
+    },
+    "features.compress_skill_paths": {
+      "label": "スキルのパスを短縮",
+      "description": "相対パスを予測できるホストのスキルについて、起点の別名だけを表示します。開発中の機能です。"
+    },
+    "features.config_tools": {
+      "label": "実行中の設定を調べるツール",
+      "description": "親エージェントが現在の設定を調べ、変更を提案できるようにします。開発中の機能です。"
+    },
+    "features.defer_async_user_messaging": {
+      "label": "非同期連絡ツールの遅延読み込み",
+      "description": "ツール検索を利用できる場合に、利用者への非同期連絡用ツールを必要になった時点で読み込みます。"
+    },
+    "features.defer_current_time_tool": {
+      "label": "時刻取得ツールの遅延読み込み",
+      "description": "コードモードで、現在時刻を取得するツールを必要に応じて検索できるようにします。開発中の機能です。"
+    },
+    "features.defer_environment_context": {
+      "label": "環境情報の遅延取得",
+      "description": "プロンプトには環境IDを残し、詳細は情報取得ツールから参照できるようにします。開発中の機能です。"
+    },
+    "features.defer_goal_tools": {
+      "label": "目標管理ツールの遅延読み込み",
+      "description": "ツール検索を利用できる場合に、組み込みの目標管理ツールの定義を必要に応じて読み込みます。"
+    },
+    "features.guardian_audio_transcription": {
+      "label": "承認審査用の音声文字起こし",
+      "description": "自動承認の審査に使うため、ローカルの録音から発話を取り出します。開発中の機能です。"
+    },
+    "features.hide_model_catalog_in_context": {
+      "label": "モデル一覧の非表示",
+      "description": "model_catalog_in_contextが有効なときに、子エージェント用のモデル一覧を省きます。"
+    },
+    "features.model_catalog_lookup": {
+      "label": "モデル候補の照会",
+      "description": "list_agent_modelsで、子エージェントに指定できる現在のモデルを調べられるようにします。"
+    },
+    "features.multi_agent_v2.expose_spawn_agent_environment_ids": {
+      "label": "子エージェントの実行環境の選択",
+      "description": "spawn_agentにenvironment_ids引数を追加し、親がどの実行環境を子に引き継ぐか選べるようにします。既定はfalseです。"
+    },
+    "features.omit_tool_namespace_descriptions": {
+      "label": "ツールの名前空間の説明の省略",
+      "description": "遅延読み込みするツールの案内には名前空間の名前だけを載せます。開発中の機能です。"
+    },
+    "features.tui_dots": {
+      "label": "端末UIでのDotの会話",
+      "description": "端末の画面でDotの会話を利用できるようにします。開発中の機能です。"
+    },
+    "tui.keymap.chat.scroll_down": {
+      "label": "会話を下へスクロール",
+      "description": "全画面の会話を1行下へスクロールするキーを指定します。"
+    },
+    "tui.keymap.chat.scroll_up": {
+      "label": "会話を上へスクロール",
+      "description": "全画面の会話を1行上へスクロールするキーを指定します。"
+    },
+    "tui.keymap.vim_normal.delete_char_backward": {
+      "label": "直前の文字を削除",
+      "description": "Vimのノーマルモードでカーソルの直前の文字を削除するキーを指定します。"
+    },
+    "tui.keymap.vim_normal.paste_before": {
+      "label": "手前に貼り付け",
+      "description": "Vimのノーマルモードでカーソルの手前または現在行の上に貼り付けするキーを指定します。"
+    },
+    "tui.keymap.vim_normal.substitute_line": {
+      "label": "行を置換",
+      "description": "Vimのノーマルモードで現在行を変更し、挿入モードへ移行するキーを指定します。"
     }
   },
   "segments": {

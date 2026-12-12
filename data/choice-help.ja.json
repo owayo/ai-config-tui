@@ -1,5 +1,5 @@
 {
-  "verified_at": "2026-12-09",
+  "verified_at": "2026-12-12",
   "claude": [
     {
       "keys": ["model"],
@@ -8,8 +8,8 @@
         {"value": "default", "description": "--modelフラグや/modelコマンドで指定すると、アカウントの実行時の既定モデルに戻します。"},
         {"value": "best", "description": "opusと同じモデルを使います。"},
         {"value": "fable", "description": "特に難しい作業や長時間の作業向けのFableを使います。実際のモデルは接続先によって異なります。"},
-        {"value": "sonnet", "description": "日常的なコーディング向けのSonnetを使います。接続先やCLIの版によって解決されるモデルが異なります。"},
-        {"value": "opus", "description": "複雑な推論を伴う作業向けのOpusを使います。接続先やCLIの版によって解決されるモデルが異なります。"},
+        {"value": "sonnet", "description": "範囲の明確な軽めの作業向けのSonnetを使います。接続先やCLIの版によって解決されるモデルが異なります。"},
+        {"value": "opus", "description": "コーディングや複数の手順を伴う複雑な作業に推奨されるOpusを使います。接続先やCLIの版によって解決されるモデルが異なります。"},
         {"value": "haiku", "description": "単純な作業向けの高速で効率的なHaikuを使います。実際のモデルは接続先によって異なります。"},
         {"value": "sonnet[1m]", "description": "Sonnetで100万トークンのコンテキストを指定します。元から100万に対応するモデルでは追加の効果はありません。"},
         {"value": "opus[1m]", "description": "Opusで100万トークンのコンテキストを指定します。元から100万に対応するモデルでは追加の効果はありません。"},
@@ -20,13 +20,13 @@
       "keys": ["permissions.defaultMode"],
       "source": "https://code.claude.com/docs/en/settings-reference#permissions-defaultmode",
       "choices": [
-        {"value": "default", "description": "読み取りは確認なしで実行し、それ以外は権限ルールに従って確認します。"},
+        {"value": "default", "description": "作業ディレクトリ内のファイルの読み取りなど、一部の操作を確認なしで実行します。"},
         {"value": "acceptEdits", "description": "ファイル編集やmkdir・mvなどの一般的なファイル操作も確認なしで許可します。"},
         {"value": "plan", "description": "読み取りと計画を行い、計画を承認するまで編集を止めます。"},
         {"value": "auto", "description": "定型の確認を省き、コマンドやネットワーク要求などは実行前に分類器が依頼との整合を調べます。ユーザー設定で指定します。"},
         {"value": "dontAsk", "description": "確認が必要な操作を自動拒否します。承認不要・許可済みの操作は実行でき、導入済みのmodが一部を許可する場合もあります。"},
         {"value": "bypassPermissions", "description": "操作ごとの権限確認を省略します。denyルールは引き続き有効です。ユーザー設定で指定します。"},
-        {"value": "manual", "description": "defaultの別名です。読み取りは確認なしで実行します。"}
+        {"value": "manual", "description": "defaultの別名です。作業ディレクトリ内のファイルの読み取りなど、一部の操作を確認なしで実行します。"}
       ]
     },
     {
@@ -71,6 +71,30 @@
       ]
     },
     {
+      "keys": ["sandbox.credentials.preset"],
+      "source": "https://code.claude.com/docs/en/settings-reference#sandbox-credentials-preset",
+      "choices": [
+        {"value": "standard", "description": "標準の認証情報の場所を隠します。filesystem.allowReadで個別に読み取りを許可できます。一部のDesktopセッションは例外です。"},
+        {"value": "none", "description": "標準の場所を隠しません。隔離したコマンドからClaude Codeのログイン用トークンファイルなどを読み取れるようになります。"}
+      ]
+    },
+    {
+      "keys": ["sandbox.allowNewRepositories"],
+      "source": "https://code.claude.com/docs/en/settings-reference#sandbox-allownewrepositories",
+      "choices": [
+        {"value": true, "description": "macOSで、作業ディレクトリから2階層以内の新しいフォルダーにリポジトリを作成・複製できます。隔離の制限が緩くなります。"},
+        {"value": false, "description": "macOSで隔離中の制限を保ちます。新しいフォルダーへのgit cloneは失敗する場合があります。"}
+      ]
+    },
+    {
+      "keys": ["precomputeCompactionEnabled"],
+      "source": "https://code.claude.com/docs/en/settings-reference#precomputecompactionenabled",
+      "choices": [
+        {"value": true, "description": "対応するセッションで会話の要約をバックグラウンドで作成します。要約は利用量に含まれます。"},
+        {"value": false, "description": "圧縮のタイミングで要約を作成します。VS CodeのチャットパネルとDesktopでは、アイドル時の圧縮も停止します。"}
+      ]
+    },
+    {
       "keys": ["advisorModel"],
       "source": "https://code.claude.com/docs/en/settings-reference#advisormodel",
       "choices": [
@@ -109,10 +133,11 @@
       ],
       "source": "https://learn.chatgpt.com/docs/models#recommended-models",
       "choices": [
-        {"value": "gpt-6.2-astra", "description": "コード・アプリ・調査にまたがる難度の高い作業向けです。Codexでは、複数のサービスにまたがる不具合を追跡し、修正してテストする作業に使えます。"},
-        {"value": "gpt-6.2-sol", "description": "日常的なコーディング、文章作成、複数の資料にまたがる作業向けです。標準の速度では、トークンあたりのクレジット消費がGPT-6.2 Astraより少なくなります。"},
+        {"value": "gpt-6.3-astra", "description": "コード・アプリ・調査にまたがる難度の高い作業向けです。Codexでは複数のサービスにまたがる不具合の追跡、修正、テストなどに使えます。"},
+        {"value": "gpt-6.2-sol", "description": "日常的なコーディング、文章作成、複数の資料にまたがる作業向けです。"},
+        {"value": "gpt-6.2-astra", "description": "複雑なコーディングや調査に使える以前のAstraです。"},
         {"value": "gpt-6-astra", "description": "複雑なコード・アプリ・調査など、特に高度な推論や判断が必要な作業向けです。"},
-        {"value": "gpt-6.1-sol", "description": "GPT-6 Astraに近い性能をより低い費用で使うモデルです。複雑な作業を繰り返す用途や長時間の作業向けです。"},
+        {"value": "gpt-6.1-sol", "description": "以前のSolです。CodexとChatGPT Workでの既定のコンテキストは50万トークンです。"},
         {"value": "gpt-6.1-terra", "description": "文章作成、画像の理解、コンピューター操作を高速かつ効率的に行うモデルです。"},
         {"value": "gpt-6-luna", "description": "要約・抽出・範囲の限られたコーディングなど、対象を絞った大量の処理向けです。"}
       ]
@@ -130,6 +155,23 @@
         {"value": "xhigh", "description": "highより高い推論レベルです。対応するモデルで使え、時間とトークンの消費が増えます。"},
         {"value": "max", "description": "さらに高い推論レベルです。モデルが対応する場合に使え、深い分析に時間とトークンを使います。"},
         {"value": "ultra", "description": "複数のサブエージェントを使って複雑な作業を進めるモードです。利用できるモデル・クライアントに制約があります。"}
+      ]
+    },
+    {
+      "keys": ["mcp_oauth_credentials_store"],
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "choices": [
+        {"value": "auto", "description": "OSのキーリングを優先し、利用できなければファイルを使います。クライアントが一度決めた保存先は更新時にも維持します。"},
+        {"value": "file", "description": "認証情報をファイルに保存します。同じ利用者として実行される他のアプリも読み取れます。"},
+        {"value": "keyring", "description": "OSのキーリングを使います。利用できない場合は失敗します。"},
+        {"value": "disabled", "description": "ローカルでのMCPのOAuth認証情報の保存とログインを省き、ホストが提供する認証情報を使います。"}
+      ]
+    },
+    {
+      "keys": ["otel.exporter", "otel.trace_exporter", "otel.metrics_exporter"],
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "choices": [
+        {"value": "gateway", "description": "保存済みのOAuthログインを使い、管理対象の推論ゲートウェイへバイナリ形式のOTLP/HTTPで送信します。"}
       ]
     },
     {
@@ -303,7 +345,7 @@
     },
     {
       "keys": ["hooks.SessionEnd.<index>.hooks.<index>.onFailure", "hooks.PreModelRequest.<index>.hooks.<index>.onFailure", "hooks.PostModelRequest.<index>.hooks.<index>.onFailure"],
-      "source": "https://github.com/openai/codex/blob/e238de1bcd1053af0d24da373a37391f5dd4df63/codex-rs/hooks/src/engine/discovery.rs#L661-L677",
+      "source": "https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/hooks/src/engine/discovery.rs#L661-L677",
       "choices": [
         {"value": "continue", "description": "フックが失敗しても処理を続けます。既定値で、このイベントで使える値はこれだけです。"}
       ]

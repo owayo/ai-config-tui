@@ -20,8 +20,8 @@ from pathlib import Path
 # 公式スキーマの features のキーが、この版の一覧ですべて説明できることも
 # 生成時に確かめる。
 CODEX_RELEASE = {
-    "tag": "rust-v0.175.0",
-    "commit": "e238de1bcd1053af0d24da373a37391f5dd4df63",
+    "tag": "rust-v0.177.3",
+    "commit": "58a34cdec07973026e933ce8ee6d436df11d22b9",
 }
 CODEX_FEATURES_PATH = "codex-rs/features/src"
 CODEX_FEATURES_SOURCE = (
@@ -759,7 +759,7 @@ def documented_parts(key, schema_index):
     return matches.pop() if matches else tuple(plain)
 
 
-def legacy_values(node, schema, seen=()):
+def legacy_values(node, schema, seen=(), *, alternative=False):
     """スキーマの説明で、互換のために受け付けるだけの旧値とされた候補を集める。
 
     参照先と allOf などの分岐の説明も読む。
@@ -776,17 +776,25 @@ def legacy_values(node, schema, seen=()):
         re.IGNORECASE,
     ):
         legacy.update(re.findall(r"`([^`]+)`", names))
-    if re.match(r"(?:legacy|deprecated)\b", description, re.IGNORECASE):
+    # 設定全体の非推奨は、その中のすべての値が互換用という意味ではない。
+    # 一方、選択肢の分岐にだけ付いた非推奨の注記はその分岐に適用する。
+    if re.match(r"legacy\b", description, re.IGNORECASE) or (
+        alternative and is_deprecated(description)
+    ):
         legacy.update(value for value in node.get("enum", []) if isinstance(value, str))
     reference = node.get("$ref")
     if reference and reference not in seen:
         target = schema
         for part in reference.split("/")[1:]:
             target = target[part.replace("~1", "/").replace("~0", "~")]
-        legacy |= legacy_values(target, schema, seen + (reference,))
+        legacy |= legacy_values(
+            target, schema, seen + (reference,), alternative=alternative
+        )
     for keyword in ("allOf", "anyOf", "oneOf"):
         for branch in node.get(keyword, []):
-            legacy |= legacy_values(branch, schema, seen)
+            legacy |= legacy_values(
+                branch, schema, seen, alternative=alternative or keyword != "allOf"
+            )
     return legacy
 
 
@@ -918,11 +926,6 @@ def codex_entries(text, schema, models):
             for node in nodes
             for value in node.get("enum", [node["const"]] if "const" in node else [])
         )
-        # スキーマだけに載る項目でも、互換用の旧値は候補にしない。
-        legacy = legacy_values(node, schema) if enum else set()
-        enum = [
-            value for value in enum if not (isinstance(value, str) and value in legacy)
-        ]
         doc_type = entry["type_name"]
         tokens = doc_type.split(" | ")
         # 引用された値 ("read" など) は、そのまま文字列の候補として扱う。
@@ -939,6 +942,11 @@ def codex_entries(text, schema, models):
         if doc_enum and not (enum and types & {"object", "array"}):
             # 公式表に載っていない値もスキーマは受け付ける。
             enum = unique(doc_enum + enum)
+        # 設定表に残っている互換用の旧値も、候補を合わせた後で除く。
+        legacy = legacy_values(node, schema) if enum else set()
+        enum = [
+            value for value in enum if not (isinstance(value, str) and value in legacy)
+        ]
         if doc_type in ("boolean", "bool") or types == {"boolean"}:
             entry.update(kind="bool", choices=enum or [True, False], custom=False)
         elif enum:
@@ -973,16 +981,23 @@ def codex_entries(text, schema, models):
             )
         elif "boolean" in types or doc_type.startswith("boolean |"):
             entry["choices"] = [True, False]
-        default = next((node["default"] for node in nodes if "default" in node), None)
-        if default is not None:
-            entry["default"] = json.dumps(default, ensure_ascii=False)
+        for variant in nodes:
+            if "default" in variant:
+                entry["default"] = json.dumps(variant["default"], ensure_ascii=False)
+                break
         if not entry["initial"]:
             if "object" in types:
                 entry["initial"] = "{}"
             elif "array" in types:
                 entry["initial"] = "[]"
 
-    recommended = models.split("## Recommended models", 1)[1].split("###", 1)[0]
+    # 推奨欄の直下に分かれた追加モデルも含め、別の節や廃止一覧の前で止める。
+    recommended = re.split(
+        r"^#{1,3} (?!Additional models\s*$)",
+        models.split("## Recommended models", 1)[1],
+        maxsplit=1,
+        flags=re.MULTILINE,
+    )[0]
     model_ids = recommended_model_ids(recommended)
     assert len(model_ids) >= 4, "Codex recommended model cards changed"
     for key in ["model", "review_model"]:
@@ -1207,6 +1222,8 @@ def set_status(entry, status, reason, source):
 # 補足の設定の出典にしてよい公式サイト。
 SUPPLEMENT_SOURCES = (
     "https://code.claude.com/",
+    "https://github.com/anthropics/claude-code/",
+    "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk/-/",
     "https://learn.chatgpt.com/",
     "https://github.com/openai/codex/",
 )
@@ -1247,7 +1264,18 @@ def apply_supplement(catalog, supplement):
                     entry = metadata(
                         key, record["type_name"], record["scope"], record["source"]
                     )
-                    if entry["kind"] == "bool":
+                    if "choices" in record:
+                        choices = record["choices"]
+                        if (
+                            entry["kind"] != "string"
+                            or not isinstance(choices, list)
+                            or not choices
+                            or not all(isinstance(value, str) for value in choices)
+                            or unique(choices) != choices
+                        ):
+                            raise ValueError(f"補足の候補が不正です: {provider}.{key}")
+                        entry.update(choices=choices, custom=False)
+                    elif entry["kind"] == "bool":
                         entry.update(choices=[True, False], custom=False)
                     entry["default"] = "未指定"
                     entry["read_only"] = scope_read_only(record["scope"])
