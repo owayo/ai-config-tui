@@ -85,6 +85,8 @@ make fmt           # 整形 (ファイルを書き換える)
 - 一時ディレクトリで候補を生成する場合は、生成器と同じ階層構成で `data/settings-catalog.json`、`data/confirmed-status.json`、`data/catalog-supplement.json` も複製する。前回の定義と照合した上で候補を比較する
 - Codex の機能フラグの段階 (Removed・Deprecated) と旧名は、`scripts/update_catalog.py` の `CODEX_RELEASE` が指すコミットのソースから読む。点検のたびに対象の公開版のタグとコミットへ更新する。公式スキーマの `features` のキーを説明できないとき、資料の本文と段階が食い違うときは生成が止まるので、確かめてから版を上げるか `data/confirmed-status.json` に記録する
 - Codex の現役の機能フラグは、スキーマで既定値が省略されていれば、公開版の `default_enabled` に直接書かれた真偽値を表示する。OS などで変わる式は評価しない
+- 廃止された表の子は、生成器で最上位の廃止項目を `retired_parent` に記録し、一覧では親の行にまとめる。引用されたドットを階層と混同しない。非推奨の親は対象外とする
+- 設定一覧の定義と検索用の索引はプロバイダーごとに一度だけ作る。値・追加のプロバイダー候補・マスク判定はプロファイルごとに計算し、共有しない
 - 一部の値だけに付いた注記 (「`friendly` と `pragmatic` はスタイルを選ばない」など) を、設定全体の廃止と扱わない
 - `data/settings-catalog.json` は `make catalog` で作り直す (通信が要る)。生成器を変えたら `make catalog-test` を通す
 
