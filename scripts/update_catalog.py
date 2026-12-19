@@ -20,8 +20,8 @@ from pathlib import Path
 # 公式スキーマの features のキーが、この版の一覧ですべて説明できることも
 # 生成時に確かめる。
 CODEX_RELEASE = {
-    "tag": "rust-v0.177.3",
-    "commit": "58a34cdec07973026e933ce8ee6d436df11d22b9",
+    "tag": "rust-v0.179.0",
+    "commit": "def35dcf1e9d26e96d542cbe87d9db15d088cb6b",
 }
 CODEX_FEATURES_PATH = "codex-rs/features/src"
 CODEX_FEATURES_SOURCE = (
@@ -522,7 +522,13 @@ def claude_entries(text, models):
             entry["default"] = default_literal(default[1])
         entry["read_only"] = scope_read_only(scope)
         entry["retired"] = is_retired(body)
-        entry["deprecated"] = not entry["retired"] and is_deprecated(body)
+        # advisorModel の冒頭ではキー名ではなく機能名を主語にして告知している。
+        # 別の項目に含まれる関連機能への言及は判定に使わない。
+        entry["deprecated"] = not entry["retired"] and (
+            is_deprecated(body)
+            or key == "advisorModel"
+            and notice_introduction(body).startswith("The advisor is deprecated ")
+        )
         if entry["retired"]:
             entry["read_only"] = RETIRED_MESSAGE
         entries.append(entry)
@@ -1441,6 +1447,27 @@ def check_keys(catalog):
                 raise ValueError(f"任意名の表記が崩れたキーです: {key!r}")
 
 
+def inherit_retired_tables(entries):
+    """廃止された表の子は定義を残し、表示と削除を最上位の廃止項目にまとめる。"""
+    retired = {
+        split_key(entry["key"]): entry["key"]
+        for entry in entries
+        if entry.get("retired")
+    }
+    for entry in entries:
+        parts = split_key(entry["key"])
+        for length in range(1, len(parts)):
+            parent = retired.get(parts[:length])
+            if parent:
+                entry.update(
+                    retired=True,
+                    deprecated=False,
+                    retired_parent=parent,
+                    read_only=RETIRED_MESSAGE,
+                )
+                break
+
+
 def preserve_legacy(catalog, previous):
     """資料から消えた項目も、廃止・非推奨と確認済みなら定義を残す。"""
     for provider in ("claude", "codex"):
@@ -1544,6 +1571,8 @@ def main():
     apply_supplement(catalog, supplement)
     apply_confirmed(catalog, previous, confirmed)
     preserve_legacy(catalog, previous)
+    for provider in ("claude", "codex"):
+        inherit_retired_tables(catalog[provider])
     check_keys(catalog)
     for line in revived(catalog, previous) + dropped(catalog, previous):
         print(line, file=sys.stderr)

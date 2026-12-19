@@ -5,19 +5,19 @@
       "permissions.disableAutoMode": {
         "alias_of": "disableAutoMode",
         "source": "https://code.claude.com/docs/en/settings-reference#disableautomode",
-        "verified_in": "2.1.346"
+        "verified_in": "2.1.353"
       },
       "additionalMarketplaces": {
         "alias_of": "extraKnownMarketplaces",
         "source": "https://code.claude.com/docs/en/settings-reference#marketplace-key-aliases",
         "effective_since": "2.1.232",
-        "verified_in": "2.1.346"
+        "verified_in": "2.1.353"
       },
       "allowedMarketplaces": {
         "alias_of": "strictKnownMarketplaces",
         "source": "https://code.claude.com/docs/en/settings-reference#marketplace-key-aliases",
         "effective_since": "2.1.232",
-        "verified_in": "2.1.346"
+        "verified_in": "2.1.353"
       }
     },
     "settings": {
@@ -25,7 +25,7 @@
         "type_name": "Boolean. Use the JSON Boolean true.",
         "scope": "Managed",
         "source": "https://code.claude.com/docs/en/desktop#managed-settings",
-        "verified_in": "2.1.346"
+        "verified_in": "2.1.353"
       },
       "lockedEffortLevel": {
         "type_name": "string",
@@ -36,41 +36,35 @@
           "high",
           "xhigh"
         ],
-        "source": "https://github.com/anthropics/claude-code/blob/v2.1.346/CHANGELOG.md#21340",
+        "source": "https://github.com/anthropics/claude-code/blob/v2.1.353/CHANGELOG.md#21340",
         "effective_since": "2.1.340",
-        "verified_in": "2.1.346"
+        "verified_in": "2.1.353"
       },
       "permissions.webFetchAllowRulesSkipAsk": {
         "type_name": "Boolean",
         "scope": "Managed",
-        "source": "https://github.com/anthropics/claude-code/blob/v2.1.346/CHANGELOG.md#21345",
+        "source": "https://github.com/anthropics/claude-code/blob/v2.1.353/CHANGELOG.md#21345",
         "effective_since": "2.1.345",
-        "verified_in": "2.1.346"
+        "verified_in": "2.1.353"
       },
       "sandbox.allowManagedExcludedCommandsOnly": {
         "type_name": "Boolean",
         "scope": "Managed",
-        "source": "https://github.com/anthropics/claude-code/blob/v2.1.346/CHANGELOG.md#21345",
+        "source": "https://github.com/anthropics/claude-code/blob/v2.1.353/CHANGELOG.md#21345",
         "effective_since": "2.1.345",
-        "verified_in": "2.1.346"
+        "verified_in": "2.1.353"
       },
       "disableReplyCheck": {
         "type_name": "Boolean",
         "scope": "Managed",
-        "source": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk/-/claude-agent-sdk-0.3.346.tgz",
-        "verified_in": "2.1.346"
-      },
-      "allowNestedModelAccessUnderForceLogin": {
-        "type_name": "Boolean",
-        "scope": "Managed",
-        "source": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk/-/claude-agent-sdk-0.3.346.tgz",
-        "verified_in": "2.1.346"
+        "source": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk/-/claude-agent-sdk-0.3.353.tgz",
+        "verified_in": "2.1.353"
       },
       "downloadsMirrorUrl": {
         "type_name": "string",
         "scope": "Managed",
-        "source": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk/-/claude-agent-sdk-0.3.346.tgz",
-        "verified_in": "2.1.346"
+        "source": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk/-/claude-agent-sdk-0.3.353.tgz",
+        "verified_in": "2.1.353"
       }
     }
   },

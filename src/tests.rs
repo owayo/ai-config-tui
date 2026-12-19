@@ -2675,6 +2675,35 @@ fn confirmed_statuses_show_reason_and_source_and_retired_values_can_be_removed()
 }
 
 #[test]
+fn retired_tables_hide_children_and_keep_existing_values_removable() {
+    let fixture = Fixture::new();
+    let parent = "features.apps_mcp_path_override";
+    let empty = fixture.config(Provider::Codex, "");
+    assert!(
+        fields::fields(&empty)
+            .iter()
+            .all(|field| !field.key().starts_with(parent))
+    );
+
+    let original = format!("[{parent}]\nenabled = false\npath = 'old'\n");
+    fixture.write(".codex/config.toml", &original);
+    let mut app = fixture.app();
+    app.handle_key(key(KeyCode::Char(']')));
+    app.focus = Focus::Settings;
+    app.query = parent.to_owned();
+    let rows = app.rows();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].key(), parent);
+    assert!(rows[0].retired && rows[0].disabled_reason().is_some());
+    app.table_state.select(Some(0));
+    app.handle_key(key(KeyCode::Char('d')));
+    app.handle_key(key(KeyCode::Char('y')));
+    assert!(app.rows().is_empty());
+    app.handle_key(key(KeyCode::Char('u')));
+    assert_eq!(app.config().unwrap().text, original);
+}
+
+#[test]
 fn retired_rows_and_detail_keys_are_red_even_when_selected() {
     let fixture = Fixture::new();
     fixture.write(
@@ -3688,4 +3717,88 @@ fn codex_oauth_picker_saves_only_the_new_mode_and_can_unset_it() {
     assert!(!app.config().unwrap().text.contains("null"));
     app.handle_key(key(KeyCode::Char('u')));
     assert_eq!(app.dirty_count(), 0);
+}
+
+#[test]
+fn skill_catalog_choice_preserves_unknowns_and_cancels_without_changes() {
+    let fixture = Fixture::new();
+    let original = "model = 'custom'\n[skills]\ncatalog_layout = 'future' # 表示\nother = 12\n";
+    let file = fixture.write(".codex/config.toml", original);
+    let mut app = fixture.app();
+    app.handle_key(key(KeyCode::Char(']')));
+    let name = "skills.catalog_layout";
+    app.query = "スキル一覧の形式".into();
+    assert!(app.rows().iter().any(|row| row.key() == name));
+    select_field(&mut app, name);
+    let Some(Modal::Select { options, .. }) = &app.modal else {
+        panic!()
+    };
+    assert!(
+        options
+            .iter()
+            .any(|option| option.label == "descriptions_and_names"
+                && option.help.description.contains("スキルの名前"))
+    );
+    app.handle_key(key(KeyCode::Esc));
+    assert_eq!(app.config().unwrap().text, original);
+    select_field(&mut app, name);
+    choose(&mut app, "descriptions");
+    app.handle_key(control('s'));
+    app.handle_key(key(KeyCode::Enter));
+    assert_eq!(
+        fs::read_to_string(file).unwrap(),
+        original.replace("'future'", "\"descriptions\"")
+    );
+    select_field(&mut app, name);
+    app.handle_key(key(KeyCode::Home));
+    app.handle_key(key(KeyCode::Enter));
+    assert!(!app.config().unwrap().text.contains("catalog_layout"));
+    assert!(app.config().unwrap().text.contains("# 表示"));
+}
+
+#[test]
+fn shared_definitions_do_not_share_profile_data() {
+    let fixture = Fixture::new();
+    let first = fixture.config(
+        Provider::Codex,
+        "model_provider = 'work'\n[model_providers.work]\nname = 'Work'\n",
+    );
+    let second = fixture.config(Provider::Codex, "[model_providers.home]\nname = 'Home'\n");
+    let provider = |config: &Config| {
+        fields::fields(config)
+            .into_iter()
+            .find(|row| row.key() == "model_provider")
+            .unwrap()
+    };
+    let work = provider(&first);
+    let home = provider(&second);
+    assert_eq!(work.value.as_deref(), Some("work"));
+    assert_eq!(home.value, None);
+    assert_eq!(work.choices, ["openai", "work"]);
+    assert_eq!(home.choices, ["openai", "home"]);
+    assert_eq!(provider(&first).choices, work.choices);
+}
+
+#[test]
+fn new_claude_settings_are_reference_only_and_old_values_keep_their_status() {
+    let fixture = Fixture::new();
+    let original = r#"{"advisorModel":"opus","feedbackDrafts":"off"}"#;
+    let config = fixture.config(Provider::Claude, original);
+    let rows = fields::fields(&config);
+    let find = |key: &str| rows.iter().find(|row| row.key() == key).unwrap();
+    for name in [
+        "inferenceIdpOidc",
+        "showNotificationPreviews",
+        "allowMobileSimulatorToolsOutsideSandbox",
+    ] {
+        let field = find(name);
+        assert!(field.disabled_reason().is_some() && field.value.is_none());
+        assert!(!field.description.is_empty());
+    }
+    assert!(find("advisorModel").deprecated);
+    assert!(find("advisorModel").disabled_reason().is_none());
+    assert!(find("feedbackDrafts").retired);
+    assert!(find("feedbackDrafts").disabled_reason().is_some());
+    assert_eq!(find("theme").default_value, "\"auto\"");
+    assert_eq!(config.text, original);
 }

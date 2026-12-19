@@ -19,6 +19,7 @@ from update_catalog import (
     feature_aliases,
     feature_stages,
     format_key,
+    inherit_retired_tables,
     is_deprecated,
     is_retired,
     js_string,
@@ -815,6 +816,9 @@ class RetirementTests(unittest.TestCase):
             bodies[key] = (
                 "An active setting.\n\n* **Scope**: Any file\n* **Type**: string"
             )
+        notice = "The advisor is deprecated and turns off starting in January 2027."
+        bodies["advisorModel"] = notice + "\n\n" + bodies["advisorModel"]
+        bodies["model"] = notice + "\n\n" + bodies["model"]
         text = "\n\n".join(f"### `{key}`\n\n{body}" for key, body in bodies.items())
         models = (
             "### Model aliases\n"
@@ -830,6 +834,10 @@ class RetirementTests(unittest.TestCase):
         self.assertFalse(entries["old_alias"]["retired"])
         self.assertTrue(entries["old_alias"]["deprecated"])
         self.assertFalse(entries["model"]["retired"])
+        self.assertFalse(entries["model"]["deprecated"])
+        self.assertTrue(entries["advisorModel"]["deprecated"])
+        self.assertFalse(entries["advisorModel"]["retired"])
+        self.assertIsNone(entries["advisorModel"]["read_only"])
         self.assertEqual(entries["minimumVersion"]["choices"], [])
         self.assertNotIn("strictPluginOnlyCustomization.skills", entries)
         self.assertEqual(
@@ -1005,6 +1013,26 @@ def entry(key, **status):
 
 class StatusTests(unittest.TestCase):
     """設定表・スキーマの外で確かめた廃止・非推奨の状態を、根拠付きで記録する。"""
+
+    def test_retired_tables_cover_descendants_but_not_dotted_siblings(self):
+        """定義の順序によらず、廃止された表の子だけを親にまとめる。"""
+        child = {"key": "old.<name>.enabled", "deprecated": True}
+        literal = {"key": '"old.item".enabled'}
+        active = {"key": "legacy.enabled"}
+        entries = [
+            child,
+            literal,
+            active,
+            {"key": "old", "retired": True},
+            {"key": "legacy", "deprecated": True},
+        ]
+        inherit_retired_tables(entries)
+        self.assertEqual(child["retired_parent"], "old")
+        self.assertTrue(child["retired"])
+        self.assertFalse(child["deprecated"])
+        self.assertEqual(child["read_only"], RETIRED_MESSAGE)
+        self.assertEqual(literal, {"key": '"old.item".enabled'})
+        self.assertEqual(active, {"key": "legacy.enabled"})
 
     def test_feature_registry_is_read_strictly(self):
         """入れ子の段階や文字列の中の括弧を読み、壊れた一覧は生成を止める。"""

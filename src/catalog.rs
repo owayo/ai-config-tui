@@ -26,6 +26,8 @@ pub struct Entry {
     pub initial: String,
     #[serde(default)]
     pub retired: bool,
+    /// 廃止された表の子は、親の行でまとめて表示・削除する。
+    pub retired_parent: Option<String>,
     #[serde(default)]
     pub deprecated: bool,
     /// 公式の設定表・スキーマの外 (更新履歴・公開版のソースなど) で確かめた状態の理由。

@@ -6,7 +6,7 @@ use crate::{
 use serde_json::Value as Json;
 use std::{
     collections::{HashMap, HashSet},
-    sync::OnceLock,
+    sync::LazyLock,
 };
 use toml_edit::TableLike;
 
@@ -25,14 +25,14 @@ pub struct Field {
     pub label: String,
     pub description: String,
     pub kind: Kind,
-    pub suggestions: String,
+    pub suggestions: &'static str,
     pub value: Option<String>,
     pub common: bool,
     pub choices: Vec<Json>,
     pub custom: bool,
-    pub scope: String,
-    pub source: String,
-    pub default_value: String,
+    pub scope: &'static str,
+    pub source: &'static str,
+    pub default_value: &'static str,
     pub read_only: Option<String>,
     pub initial: String,
     pub template: bool,
@@ -85,15 +85,21 @@ impl Field {
     }
 }
 
-pub fn fields(config: &Config) -> Vec<Field> {
+// 同梱データだけから作る。プロファイルの値や独自の候補、マスクの状態は共有しない。
+struct Definitions {
+    fields: Vec<Field>,
+    paths: FieldPaths,
+}
+
+fn definitions(provider: Provider) -> Definitions {
     // よく使う設定は、ここで型と入力の例だけを決める。名前と説明は、公式資料で確かめて
     // 管理している同梱の日本語の説明 (data/settings-help.ja.json) から引き、ほかの
     // 設定と同じ文言を表示・検索する。
-    let common = |key: &str, kind: Kind, suggestions: &str| {
-        let (label, description) = catalog::help(config.provider, key);
+    let common = |key: &str, kind: Kind, suggestions: &'static str| {
+        let (label, description) = catalog::help(provider, key);
         preset(key, &label, &description, kind, suggestions)
     };
-    let mut fields = match config.provider {
+    let mut fields = match provider {
         Provider::Claude => vec![
             common(
                 "model",
@@ -153,17 +159,19 @@ pub fn fields(config: &Config) -> Vec<Field> {
             ),
         ],
     };
-    let mut indexes = fields
+    let indexes = fields
         .iter()
         .enumerate()
         .map(|(index, field)| (field.key(), index))
         .collect::<std::collections::HashMap<_, _>>();
-    for entry in catalog::entries(config.provider) {
+    for entry in catalog::entries(provider) {
+        if entry.retired_parent.is_some() {
+            continue;
+        }
         let field = if let Some(&index) = indexes.get(&entry.key) {
             &mut fields[index]
         } else {
-            indexes.insert(entry.key.clone(), fields.len());
-            let (label, description) = catalog::help(config.provider, &entry.key);
+            let (label, description) = catalog::help(provider, &entry.key);
             fields.push(preset(
                 &entry.key,
                 &label,
@@ -176,9 +184,9 @@ pub fn fields(config: &Config) -> Vec<Field> {
         field.kind = entry.kind.clone();
         field.choices = entry.choices.clone();
         field.custom = entry.custom;
-        field.scope = entry.scope.clone();
-        field.source = entry.source.clone();
-        field.default_value = entry.default.clone();
+        field.scope = &entry.scope;
+        field.source = &entry.source;
+        field.default_value = &entry.default;
         field.read_only = entry.read_only.clone();
         field.initial = entry.initial.clone();
         field.retired = entry.retired;
@@ -192,6 +200,18 @@ pub fn fields(config: &Config) -> Vec<Field> {
             .iter()
             .any(|part| catalog::is_template_part(part));
     }
+    let paths = FieldPaths::new(&fields);
+    Definitions { fields, paths }
+}
+
+pub fn fields(config: &Config) -> Vec<Field> {
+    static CLAUDE: LazyLock<Definitions> = LazyLock::new(|| definitions(Provider::Claude));
+    static CODEX: LazyLock<Definitions> = LazyLock::new(|| definitions(Provider::Codex));
+    let definitions = match config.provider {
+        Provider::Claude => &*CLAUDE,
+        Provider::Codex => &*CODEX,
+    };
+    let mut fields = definitions.fields.clone();
     if let Some(parsed) = &config.parsed {
         for field in &mut fields {
             field.value = get_value(parsed, &field.path);
@@ -206,15 +226,7 @@ pub fn fields(config: &Config) -> Vec<Field> {
                 }
             }
         }
-        // 定義とその順番は同梱カタログで固定。値や具体名を含めず、検索用の
-        // パスとテンプレートの位置だけをプロバイダーごとに再利用する。
-        static CLAUDE_PATHS: OnceLock<FieldPaths> = OnceLock::new();
-        static CODEX_PATHS: OnceLock<FieldPaths> = OnceLock::new();
-        let paths = match config.provider {
-            Provider::Claude => &CLAUDE_PATHS,
-            Provider::Codex => &CODEX_PATHS,
-        }
-        .get_or_init(|| FieldPaths::new(&fields));
+        let paths = &definitions.paths;
         match parsed {
             Parsed::Json(root) => collect_json(root, &[], &mut fields, paths),
             Parsed::Toml(root) => collect_toml(root.as_table(), &[], &mut fields, paths),
@@ -261,8 +273,10 @@ pub fn fields(config: &Config) -> Vec<Field> {
             }
         }
     }
-    for field in &mut fields {
-        field.sensitive |= sensitive_ancestors.contains(field.path.as_slice());
+    if !sensitive_ancestors.is_empty() {
+        for field in &mut fields {
+            field.sensitive |= sensitive_ancestors.contains(field.path.as_slice());
+        }
     }
     fields
 }
@@ -375,20 +389,26 @@ fn sensitive_path(path: &[String]) -> bool {
     })
 }
 
-fn preset(key: &str, label: &str, description: &str, kind: Kind, suggestions: &str) -> Field {
+fn preset(
+    key: &str,
+    label: &str,
+    description: &str,
+    kind: Kind,
+    suggestions: &'static str,
+) -> Field {
     Field {
         path: catalog::key_path(key),
         label: label.into(),
         description: description.into(),
         kind: kind.clone(),
-        suggestions: suggestions.into(),
+        suggestions,
         value: None,
         common: true,
         choices: Vec::new(),
         custom: true,
-        scope: String::new(),
-        source: String::new(),
-        default_value: String::new(),
+        scope: "",
+        source: "",
+        default_value: "",
         read_only: None,
         initial: String::new(),
         template: false,
@@ -409,7 +429,7 @@ fn extra(path: Vec<String>, value: String, kind: Kind) -> Field {
         path,
         description: "ファイル内の追加設定。キーと値は元の形式のまま保持されます。".into(),
         kind: kind.clone(),
-        suggestions: String::new(),
+        suggestions: "",
         value: Some(value),
         common: false,
         choices: if kind == Kind::Bool {
@@ -418,9 +438,9 @@ fn extra(path: Vec<String>, value: String, kind: Kind) -> Field {
             Vec::new()
         },
         custom: kind != Kind::Bool,
-        scope: "ファイル内の追加設定".into(),
-        source: String::new(),
-        default_value: String::new(),
+        scope: "ファイル内の追加設定",
+        source: "",
+        default_value: "",
         read_only: None,
         initial: String::new(),
         template: false,
@@ -639,13 +659,14 @@ impl SettingNode {
         let mut node = self;
         for component in &field.path {
             // 並び順はVecで保ち、構築中の同階層の検索には索引を使う。
-            let index = *node
-                .child_indexes
-                .entry(component.clone())
-                .or_insert_with(|| {
-                    node.children.push((component.clone(), Self::default()));
-                    node.children.len() - 1
-                });
+            let index = if let Some(&index) = node.child_indexes.get(component) {
+                index
+            } else {
+                let index = node.children.len();
+                node.children.push((component.clone(), Self::default()));
+                node.child_indexes.insert(component.clone(), index);
+                index
+            };
             node = &mut node.children[index].1;
         }
         node.field = Some(field);
@@ -668,13 +689,24 @@ impl SettingNode {
 }
 
 pub fn hierarchy(fields: Vec<Field>, provider: Provider, query: &str) -> Vec<Field> {
+    // 警告の行は完全なキーで冒頭に並べる。通常の行だけを階層に入れる。
+    let mut rows = Vec::with_capacity(fields.len());
+    let mut deprecated = Vec::new();
     let mut root = SettingNode::default();
     for field in fields {
-        root.insert(field);
+        if !field.retired && !field.deprecated {
+            root.insert(field);
+        } else if field.matches_query(query) {
+            if field.retired {
+                rows.push(field);
+            } else {
+                deprecated.push(field);
+            }
+        }
     }
+    rows.extend(deprecated);
     root.children
         .retain_mut(|(_, node)| node.retain_matches(query));
-    let mut rows = Vec::new();
     flatten_tree(root.children, &mut Vec::new(), "", &mut rows, provider);
     rows
 }

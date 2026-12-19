@@ -329,7 +329,7 @@ fn content(frame: &mut Frame, app: &mut App, area: Rect) {
                 )));
             }
             if !field.suggestions.is_empty() {
-                detail.push(Line::from(safe(&field.suggestions)));
+                detail.push(Line::from(safe(field.suggestions)));
             }
             if disabled.is_none() && !field.choices.is_empty() {
                 detail.push(Line::from(Span::styled(
@@ -359,14 +359,14 @@ fn content(frame: &mut Frame, app: &mut App, area: Rect) {
             } else if !field.default_value.is_empty() {
                 detail.push(Line::from(format!(
                     "公式の既定値: {}",
-                    safe(&field.default_value)
+                    safe(field.default_value)
                 )));
             }
             if !field.source.is_empty() {
-                detail.push(Line::from(format!("適用範囲: {}", safe(&field.scope))));
+                detail.push(Line::from(format!("適用範囲: {}", safe(field.scope))));
                 detail.push(Line::from(format!("参照日: {}", CATALOG.verified_at)));
                 detail.push(Line::from(Span::styled(
-                    safe(&field.source),
+                    safe(field.source),
                     Style::default().fg(MUTED),
                 )));
             }

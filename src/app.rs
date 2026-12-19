@@ -148,18 +148,7 @@ impl App {
         let Some(config) = self.config() else {
             return Vec::new();
         };
-        let (retired, active): (Vec<_>, Vec<_>) = fields::fields(config)
-            .into_iter()
-            .partition(|field| field.retired);
-        let (deprecated, active): (Vec<_>, Vec<_>) =
-            active.into_iter().partition(|field| field.deprecated);
-        let active = fields::hierarchy(active, config.provider, &self.query);
-        retired
-            .into_iter()
-            .chain(deprecated)
-            .filter(|field| field.matches_query(&self.query))
-            .chain(active)
-            .collect()
+        fields::hierarchy(fields::fields(config), config.provider, &self.query)
     }
     pub fn current_field(&self) -> Option<Field> {
         self.rows()

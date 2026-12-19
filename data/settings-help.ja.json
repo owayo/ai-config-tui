@@ -2,7 +2,7 @@
   "claude": {
     "advisorModel": {
       "label": "相談用モデル",
-      "description": "Claudeがadvisorツールを呼んだときに答えるモデル。主モデルと同等以上の性能が必要で、未設定ならadvisorはオフです。"
+      "description": "Claudeが相談するモデル。主モデルと同等以上の性能が必要です。相談機能は非推奨で、2027年1月から順次停止します。未設定なら相談しません。"
     },
     "alwaysThinkingEnabled": {
       "label": "拡張思考",
@@ -918,7 +918,7 @@
     },
     "feedbackDrafts": {
       "label": "フィードバックの下書き",
-      "description": "確認待ちのフィードバックを下書きとして蓄積します。"
+      "description": "Claudeによるフィードバックの下書き機能とともに、2026年12月7日に廃止されました。"
     },
     "feedbackSurveyRate": {
       "label": "品質アンケートの表示頻度",
@@ -1067,6 +1067,18 @@
     "downloadsMirrorUrl": {
       "label": "配布物の取得先",
       "description": "Claude for Government向けの公式ミラーからネイティブ版をインストール・更新します。指定できるのは専用の配布URLだけです。"
+    },
+    "inferenceIdpOidc": {
+      "label": "LLMゲートウェイへの組織アカウントでのログイン",
+      "description": "組織のアカウントを使ってLLMゲートウェイにログインするための設定。端末に配布した管理者設定でのみ有効です。"
+    },
+    "allowMobileSimulatorToolsOutsideSandbox": {
+      "label": "サンドボックス外でのiOSシミュレータの使用",
+      "description": "サンドボックスを必須にした環境でも、trueにするとデスクトップアプリからiOSシミュレータのツールを使えます。ビルドとアプリはサンドボックスの外で動きます。端末のCLIでは無効です。"
+    },
+    "showNotificationPreviews": {
+      "label": "通知での会話のプレビュー",
+      "description": "端末からのデスクトップ通知に、セッション名や返信の冒頭を表示します。falseにすると内容を含まない通知になります。段階的に提供される機能です。"
     }
   },
   "codex": {
@@ -2747,12 +2759,12 @@
       "description": "確認したモデルの移行を、旧モデルから新モデルへの対応として記録します。"
     },
     "features.guardianv2.sync_elastic_budgeting": {
-      "label": "Guardian同期要求の伸縮配分",
-      "description": "同期のGuardianリクエストで、伸縮する割り当てを有効にします。既定はfalseです。"
+      "label": "同期レビューの可変予算",
+      "description": "未指定の場合、組み込みの可変予算を使います。falseで固定予算に、trueでsync_elastic_sectionsの指定に切り替えます。"
     },
     "features.guardianv2.sync_elastic_sections": {
-      "label": "伸縮配分のセクション上限",
-      "description": "名前付きのセクションごとの上限。切り替えが有効なときに、Guardianが読み取って検証します。"
+      "label": "レビューのセクション上限",
+      "description": "同期レビューと非同期の採点で共有する、セクションごとの上限。sync_elastic_budgetingをtrueにすると使われます。"
     },
     "features.guardianv2.sync_elastic_sections.<name>.max_total_section_tokens": {
       "label": "セクションの割り当て上限",
@@ -2860,11 +2872,11 @@
     },
     "features.guardianv2.async_elastic_budgeting": {
       "label": "非同期レビューの可変予算",
-      "description": "非同期のGuardian要求で予算を可変配分します。既定はfalseです。"
+      "description": "未指定の場合、非同期の採点には同期レビューと同じ予算の配分方法を使います。falseにすると固定の上限を使います。"
     },
     "features.guardianv2.async_elastic_sections": {
       "label": "非同期レビューのセクション予算",
-      "description": "非同期の可変予算を有効にした場合のセクション別の制限。"
+      "description": "この設定は無視されます。sync_elastic_budgetingをtrueにして、sync_elastic_sectionsにセクションごとの上限を指定します。"
     },
     "features.guardianv2.async_elastic_sections.<name>.max_total_section_tokens": {
       "label": "非同期セクションの最大トークン数",
@@ -3104,7 +3116,7 @@
     },
     "features.defer_environment_context": {
       "label": "環境情報の遅延取得",
-      "description": "プロンプトには環境IDを残し、詳細は情報取得ツールから参照できるようにします。開発中の機能です。"
+      "description": "環境の詳細を後から取得するための旧フラグ。廃止され、指定しても効果はありません。"
     },
     "features.defer_goal_tools": {
       "label": "目標管理ツールの遅延読み込み",
@@ -3153,6 +3165,110 @@
     "tui.keymap.vim_normal.substitute_line": {
       "label": "行を置換",
       "description": "Vimのノーマルモードで現在行を変更し、挿入モードへ移行するキーを指定します。"
+    },
+    "features.chatgpt_account_switching": {
+      "label": "ChatGPTアカウントの切り替え",
+      "description": "複数のChatGPTアカウントのログイン情報を保存して管理します。開発中の機能です。"
+    },
+    "features.host_skills_read": {
+      "label": "環境をまたぐスキルの読み込み",
+      "description": "ホスト、クラウド、実行環境をまたいで、スキル名と同梱リソースを探します。開発中の機能です。"
+    },
+    "features.pathless_host_skills": {
+      "label": "ホストのスキル名だけを通知",
+      "description": "モデルにホストのスキル名を伝える際に、ファイルのパスを省きます。開発中の機能です。"
+    },
+    "features.prefer_search_mcp": {
+      "label": "検索用MCPの優先",
+      "description": "ローカルのCLIで対象のスレッドを起動するときに、Search MCPを優先します。開発中の機能です。"
+    },
+    "features.reuse_executor_config_for_mcp": {
+      "label": "MCP検出時の設定の再利用",
+      "description": "MCPの検出時に、読み込みが完了した実行環境の設定を再利用します。開発中の機能です。"
+    },
+    "hooks.Interrupt.<index>.hooks.<index>.includeWorkspaceRoots": {
+      "label": "ワークスペースのルートをフックに渡す",
+      "description": "共通のフック定義に含まれます。workspace_rootsが入力に加わるのはPreToolUse、PostToolUse、Stop、SubagentStopの4種類です。"
+    },
+    "hooks.PermissionRequest.<index>.hooks.<index>.includeWorkspaceRoots": {
+      "label": "ワークスペースのルートをフックに渡す",
+      "description": "共通のフック定義に含まれます。workspace_rootsが入力に加わるのはPreToolUse、PostToolUse、Stop、SubagentStopの4種類です。"
+    },
+    "hooks.PostCompact.<index>.hooks.<index>.includeWorkspaceRoots": {
+      "label": "ワークスペースのルートをフックに渡す",
+      "description": "共通のフック定義に含まれます。workspace_rootsが入力に加わるのはPreToolUse、PostToolUse、Stop、SubagentStopの4種類です。"
+    },
+    "hooks.PostModelRequest.<index>.hooks.<index>.includeWorkspaceRoots": {
+      "label": "ワークスペースのルートをフックに渡す",
+      "description": "共通のフック定義に含まれます。workspace_rootsが入力に加わるのはPreToolUse、PostToolUse、Stop、SubagentStopの4種類です。"
+    },
+    "hooks.PostToolUse.<index>.hooks.<index>.includeWorkspaceRoots": {
+      "label": "ワークスペースのルートをフックに渡す",
+      "description": "フックの入力にworkspace_rootsを加えます。対象がない場合も空の配列を渡します。古いホストでは省略されることがあります。"
+    },
+    "hooks.PreCompact.<index>.hooks.<index>.includeWorkspaceRoots": {
+      "label": "ワークスペースのルートをフックに渡す",
+      "description": "共通のフック定義に含まれます。workspace_rootsが入力に加わるのはPreToolUse、PostToolUse、Stop、SubagentStopの4種類です。"
+    },
+    "hooks.PreModelRequest.<index>.hooks.<index>.includeWorkspaceRoots": {
+      "label": "ワークスペースのルートをフックに渡す",
+      "description": "共通のフック定義に含まれます。workspace_rootsが入力に加わるのはPreToolUse、PostToolUse、Stop、SubagentStopの4種類です。"
+    },
+    "hooks.PreToolUse.<index>.hooks.<index>.includeWorkspaceRoots": {
+      "label": "ワークスペースのルートをフックに渡す",
+      "description": "フックの入力にworkspace_rootsを加えます。対象がない場合も空の配列を渡します。古いホストでは省略されることがあります。"
+    },
+    "hooks.SessionEnd.<index>.hooks.<index>.includeWorkspaceRoots": {
+      "label": "ワークスペースのルートをフックに渡す",
+      "description": "共通のフック定義に含まれます。workspace_rootsが入力に加わるのはPreToolUse、PostToolUse、Stop、SubagentStopの4種類です。"
+    },
+    "hooks.SessionStart.<index>.hooks.<index>.includeWorkspaceRoots": {
+      "label": "ワークスペースのルートをフックに渡す",
+      "description": "共通のフック定義に含まれます。workspace_rootsが入力に加わるのはPreToolUse、PostToolUse、Stop、SubagentStopの4種類です。"
+    },
+    "hooks.Stop.<index>.hooks.<index>.includeWorkspaceRoots": {
+      "label": "ワークスペースのルートをフックに渡す",
+      "description": "フックの入力にworkspace_rootsを加えます。対象がない場合も空の配列を渡します。古いホストでは省略されることがあります。"
+    },
+    "hooks.SubagentStart.<index>.hooks.<index>.includeWorkspaceRoots": {
+      "label": "ワークスペースのルートをフックに渡す",
+      "description": "共通のフック定義に含まれます。workspace_rootsが入力に加わるのはPreToolUse、PostToolUse、Stop、SubagentStopの4種類です。"
+    },
+    "hooks.SubagentStop.<index>.hooks.<index>.includeWorkspaceRoots": {
+      "label": "ワークスペースのルートをフックに渡す",
+      "description": "フックの入力にworkspace_rootsを加えます。対象がない場合も空の配列を渡します。古いホストでは省略されることがあります。"
+    },
+    "hooks.UserPromptSubmit.<index>.hooks.<index>.includeWorkspaceRoots": {
+      "label": "ワークスペースのルートをフックに渡す",
+      "description": "共通のフック定義に含まれます。workspace_rootsが入力に加わるのはPreToolUse、PostToolUse、Stop、SubagentStopの4種類です。"
+    },
+    "model_providers.<id>.gateway_oauth.openai_delivery": {
+      "label": "ゲートウェイへの認証情報の渡し方",
+      "description": "requires_openai_authがtrueで、ゲートウェイのトークンがAuthorizationを使う場合に、プロバイダーの認証情報を別のヘッダーで送ります。"
+    },
+    "model_providers.<id>.gateway_oauth.openai_delivery.kind": {
+      "label": "認証情報の送信方法",
+      "description": "headerを指定し、認証方式を保ったまま別のHTTPヘッダーで送ります。"
+    },
+    "model_providers.<id>.gateway_oauth.openai_delivery.name": {
+      "label": "認証情報を渡すヘッダー名",
+      "description": "プロバイダーの認証情報を送るために、他の用途で使っていないHTTPヘッダー名を指定します。"
+    },
+    "skills.catalog_layout": {
+      "label": "モデルに見せるスキル一覧の形式",
+      "description": "モデルに渡すスキル一覧の表示形式を上書きします。モデルにも設定にも指定がない場合はlegacyを使います。"
+    },
+    "tui.close_command_center_on_chat_switch": {
+      "label": "会話の切り替え時にコマンドセンターを閉じる",
+      "description": "/agentsで会話を切り替えたときに、コマンドセンターのサイドバーを閉じます。"
+    },
+    "tui.keymap.global.hide_all_sidebars": {
+      "label": "すべてのサイドバーを隠すキー",
+      "description": "コマンドセンターとサイドバーをまとめて隠します。既定ではリーダーキーに続けてoを押します。"
+    },
+    "tui.recap_2026_seen": {
+      "label": "2026年の振り返りの確認状況",
+      "description": "この端末で2026年の振り返りを視聴済みか、明示的に閉じたかを記録します。"
     }
   },
   "segments": {

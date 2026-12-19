@@ -1,5 +1,5 @@
 {
-  "verified_at": "2026-12-12",
+  "verified_at": "2026-12-19",
   "claude": [
     {
       "keys": ["model"],
@@ -345,9 +345,25 @@
     },
     {
       "keys": ["hooks.SessionEnd.<index>.hooks.<index>.onFailure", "hooks.PreModelRequest.<index>.hooks.<index>.onFailure", "hooks.PostModelRequest.<index>.hooks.<index>.onFailure"],
-      "source": "https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/hooks/src/engine/discovery.rs#L661-L677",
+      "source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/hooks/src/engine/discovery.rs#L699-L715",
       "choices": [
         {"value": "continue", "description": "フックが失敗しても処理を続けます。既定値で、このイベントで使える値はこれだけです。"}
+      ]
+    },
+    {
+      "keys": ["skills.catalog_layout"],
+      "source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/ext/skills/src/prompt_catalog/catalog_tests.rs#L22-L52",
+      "choices": [
+        {"value": "legacy", "description": "従来の形式でスキルを一覧にします。モデルと設定の両方で形式を指定しない場合に使われます。"},
+        {"value": "descriptions", "description": "プラグインごとに説明とスキル数を表示し、個々のスキル名の列挙を省きます。"},
+        {"value": "descriptions_and_names", "description": "プラグインの説明とスキル数に加え、含まれるスキルの名前も表示します。"}
+      ]
+    },
+    {
+      "keys": ["model_providers.<id>.gateway_oauth.openai_delivery.kind"],
+      "source": "https://learn.chatgpt.com/docs/config-file/config-reference",
+      "choices": [
+        {"value": "header", "description": "nameで指定したHTTPヘッダーに、認証方式を保ったままプロバイダーの認証情報を入れます。"}
       ]
     },
     {
