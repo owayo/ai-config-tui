@@ -59,12 +59,12 @@ cargo install --git https://github.com/owayo/ai-config-tui --locked
 
 ### GitHub Releases から
 
-[Releases](https://github.com/owayo/ai-config-tui/releases/latest) から自分の環境のアーカイブを取得して展開し、`ai-config-tui` を `PATH` の通った場所に置きます。各リリースには、取得したファイルを確かめるための `SHA256SUMS` も添付しています。
+[Releases](https://github.com/owayo/ai-config-tui/releases/latest) から自分の環境のアーカイブを取得して展開し、`ai-config-tui` を `PATH` の通った場所に置きます。各リリースには、取得したファイルを確かめるための `SHA256SUMS-<版>.txt` も添付しています。
 
 | プラットフォーム | ファイル |
 |---|---|
-| macOS (Apple Silicon) | `ai-config-tui-aarch64-apple-darwin.tar.gz` |
-| Windows (x86_64) | `ai-config-tui-x86_64-pc-windows-msvc.zip` |
+| macOS (Apple Silicon) | `ai-config-tui-<版>-aarch64-apple-darwin.tar.gz` |
+| Windows (x86_64) | `ai-config-tui-<版>-x86_64-pc-windows-msvc.zip` |
 
 macOS でブラウザから取得した場合は、実行の前に隔離属性を外します: `xattr -d com.apple.quarantine ai-config-tui`。
 
