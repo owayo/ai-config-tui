@@ -40,6 +40,8 @@ Claude Code の `settings.json` と Codex の `config.toml` を、端末の画�
 
 配布物 (Homebrew と GitHub Releases の添付) は、macOS の Apple Silicon 向けと Windows x64 (x86_64) 向けだけです。Intel の Mac と Linux 向けの配布物はありません。
 
+ビルドとテストの手順は[開発ガイド](docs/development.md)にあります。
+
 ## インストール
 
 <!-- standard:install:start -->
@@ -59,12 +61,12 @@ cargo install --git https://github.com/owayo/ai-config-tui --locked
 
 ### GitHub Releases から
 
-[Releases](https://github.com/owayo/ai-config-tui/releases/latest) から自分の環境のアーカイブを取得して展開し、`ai-config-tui` を `PATH` の通った場所に置きます。各リリースには、取得したファイルを確かめるための `SHA256SUMS-<版>.txt` も添付しています。
+[Releases](https://github.com/owayo/ai-config-tui/releases/latest) から自分の環境のアーカイブを取得して展開し、`ai-config-tui` を `PATH` の通った場所に置きます。各リリースには、取得したファイルを確かめるための `SHA256SUMS-<バージョン>.txt` も添付しています。
 
 | プラットフォーム | ファイル |
 |---|---|
-| macOS (Apple Silicon) | `ai-config-tui-<版>-aarch64-apple-darwin.tar.gz` |
-| Windows (x86_64) | `ai-config-tui-<版>-x86_64-pc-windows-msvc.zip` |
+| macOS (Apple Silicon) | `ai-config-tui-<バージョン>-aarch64-apple-darwin.tar.gz` |
+| Windows (x86_64) | `ai-config-tui-<バージョン>-x86_64-pc-windows-msvc.zip` |
 
 macOS でブラウザから取得した場合は、実行の前に隔離属性を外します: `xattr -d com.apple.quarantine ai-config-tui`。
 
@@ -121,7 +123,7 @@ ai-config-tui
 | `Space` | 真偽値を切替 |
 | `E` / `F4` | JSON・TOML 全体を編集 |
 | `d` / `u` | 未設定に戻す / 直前の変更を取り消す |
-| `Ctrl+S` / `s` | 差分を確認して保存 |
+| `Ctrl` + `S` / `s` | 差分を確認して保存 |
 | `/` / `Esc` | 検索 / 検索解除 |
 | `a` | プロファイルを追加 |
 | `x` | 左ペインで登録を解除 |
@@ -132,17 +134,17 @@ ai-config-tui
 
 モデル・権限モード・テーマ・真偽値などは、`Enter` で候補を開き、`↑↓` と `Enter` で選びます。Claude のモデルは `opus`・`sonnet`・`haiku` などから選択できます。モデル ID や任意の文字列には自由入力も使えます。利用可能なモデルや推論レベルは、契約・CLI・プロバイダーによって異なります。
 
-選択中の候補には、確認できた範囲で公式資料を基にした説明・参照 URL・確認日を表示します。たとえば Codex の `web_search` では、`cached` は索引の保存済み結果を利用し、`live` は Web から最新情報を取得することを説明します。長い説明は `Ctrl+↑↓` でスクロールできます。候補を移動しただけでは、設定は変わりません。
+選択中の候補には、確認できた範囲で公式資料を基にした説明・参照 URL・確認日を表示します。たとえば Codex の `web_search` では、`cached` は索引の保存済み結果を利用し、`live` は Web から最新情報を取得することを説明します。長い説明は `Ctrl` + `↑` または `Ctrl` + `↓` でスクロールできます。候補を移動しただけでは、設定は変わりません。
 
 選択画面の「未設定」はキーの削除、`Esc` は変更なしです。既定値の表示は公式資料の値で、他の設定ファイルを合成した実効値ではありません。
 
-テキストの編集画面では `Ctrl+S` で変更を反映し、`Esc` でキャンセルします。文字列は引用符なし、配列などは JSON・TOML で入力します。ファイルに書き込むのは、編集画面を閉じてから `Ctrl+S` を押したときです。
+テキストの編集画面では `Ctrl` + `S` で変更を反映し、`Esc` でキャンセルします。文字列は引用符なし、配列などは JSON・TOML で入力します。ファイルに書き込むのは、編集画面を閉じてから `Ctrl` + `S` を押したときです。
 
 Codex の `tui.status_line_provider` は、組み込みの表示を使う `default` と、MCP サーバーを指定する TOML テーブルに対応します。設定済みのテーブルで「任意の値を入力」を選ぶと、見出しやコメントを含む文書全体を編集できます。
 
 ### 設定先の追加
 
-TUI では `a` で名前とディレクトリを入力し、`Ctrl+S` で登録します。追加画面には登録先の設定ファイルも表示します。
+TUI では `a` で名前とディレクトリを入力し、`Ctrl` + `S` で登録します。追加画面には登録先の設定ファイルも表示します。
 
 種類の初期値は自動で判定します。`config.toml` があれば Codex、`settings.json` があれば Claude Code です。両方ある場合は手動で種類を選択してください。ファイルがまだなければ `.codex-work`・`.claude-work` などのディレクトリ名で判定し、それでも決まらなければ種類の選択を求めます。
 
@@ -236,68 +238,6 @@ JSON の項目を編集しても、未知のキーにある大きな整数や小
 このツールのプロファイルは「設定ディレクトリ」の登録で、Codex 自身の `--profile` とは別の機能です。登録を解除しても設定ファイルは残ります。
 
 登録先が後から通常ファイルになったり、別の登録先と同じリンク先になったりしても、他のプロファイルは使えます。問題のある設定先は TUI にエラーを表示し、`profile list` では理由を標準エラー出力に表示します。`profile remove` でその登録を解除できます。
-
-## 開発
-
-<!-- standard:dev:start -->
-[mise](https://mise.jdx.dev/) が必要です。ツールの版は `mise.toml` で固定しています。
-
-```bash
-make setup   # ツールチェーン (mise) と依存を取得する
-make ci      # CI と同じ検査 (書き換えない)
-```
-
-| コマンド | 説明 |
-|---|---|
-| `make setup` | ツールチェーン (mise) と依存を取得する |
-| `make build` | デバッグ版をビルドする |
-| `make release` | リリース版をビルドする |
-| `make run` | デバッグ版を実行する (引数は ARGS="...") |
-| `make test` | テストを実行する |
-| `make lint` | clippy を警告ゼロで通す |
-| `make fmt` | コードを整形する (書き換える) |
-| `make fmt-check` | 整形済みかを確かめる (書き換えない) |
-| `make check` | 整形と静的検査 (書き換えない) |
-| `make ci` | CI と同じ検査 (書き換えない) |
-| `make install` | リリース版を INSTALL_PATH (既定 /usr/local/bin) に入れる |
-| `make uninstall` | INSTALL_PATH から取り除く |
-| `make clean` | ビルド成果物を消す |
-
-`make` でターゲットの一覧を表示します。リリースは GitHub Actions で行います (**Actions → Release → Run workflow**)。
-<!-- standard:dev:end -->
-
-### 公式設定の一覧の更新
-
-同梱の一覧は `make catalog` で公式資料から作り直します。curl と通信が要ります (Python は `mise.toml` で固定しています)。通常の起動とビルドでは同梱のデータを使います。
-
-```bash
-make catalog        # 公式資料から設定の一覧を作り直す (通信が要る)
-make catalog-test   # カタログ生成器のテストを実行する (通信は要らない)
-```
-
-カタログ生成器のテストは `make test` と `make ci` にも含まれます。
-
-Codex の機能フラグの段階は、`scripts/update_catalog.py` の `CODEX_RELEASE` が指す公開版 (タグとコミット) のソースから読みます。公式の設定表・スキーマの外で確かめた廃止・非推奨は、根拠の URL と確認した版を付けて `data/confirmed-status.json` に記録します。
-
-### 設定一覧の性能計測
-
-設定一覧の生成時間は、次のコマンドで計測できます。通常のテストでは実行しません。
-
-```bash
-mise exec -- cargo test --release --locked benchmark_settings_rows -- --ignored --nocapture
-```
-
-Claude Code・Codex それぞれについて、未設定のファイルと追加 1,000 項目のファイルを使います。5 回の準備実行後に 25 回計測し、各回の時間と中央値・最小値・最大値を表示します。
-
-### データファイル
-
-| ファイル | 中身 |
-|---|---|
-| [data/settings-catalog.json](data/settings-catalog.json) | 公式資料から取得したキー・型・選択肢・適用範囲と、取得元の SHA-256。`make catalog` が書き出す |
-| [data/settings-help.ja.json](data/settings-help.ja.json) | 日本語の設定名と説明 |
-| [data/choice-help.ja.json](data/choice-help.ja.json) | 候補ごとの説明。プロバイダー・設定のパス・JSON の値と型で照合する |
-| [data/confirmed-status.json](data/confirmed-status.json) | 公式の設定表・スキーマの外で確かめた廃止・非推奨と、その根拠。`make catalog` が読む |
-| [data/catalog-supplement.json](data/catalog-supplement.json) | 公式表の見出しにない設定・別名の定義と出典。`make catalog` が読む |
 
 ## ライセンス
 
