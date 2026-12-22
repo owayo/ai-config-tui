@@ -3,10 +3,11 @@ use crate::{
     document::{Config, Parsed},
     profile::Provider,
 };
+use indexmap::IndexMap;
 use serde_json::Value as Json;
 use std::{
     collections::{HashMap, HashSet},
-    sync::LazyLock,
+    sync::{Arc, LazyLock},
 };
 use toml_edit::TableLike;
 
@@ -20,21 +21,27 @@ pub enum Kind {
 }
 
 #[derive(Clone, Debug)]
-pub struct Field {
+pub struct FieldInfo {
     pub path: Vec<String>,
     pub label: String,
     pub description: String,
+    pub choices: Vec<Json>,
+    pub read_only: Option<String>,
+    pub initial: String,
+}
+
+#[derive(Clone, Debug)]
+pub struct Field {
+    // パスや説明、候補の複製は具体名の展開や候補の追加が必要な行に限る。
+    info: Arc<FieldInfo>,
     pub kind: Kind,
     pub suggestions: &'static str,
     pub value: Option<String>,
     pub common: bool,
-    pub choices: Vec<Json>,
     pub custom: bool,
     pub scope: &'static str,
     pub source: &'static str,
     pub default_value: &'static str,
-    pub read_only: Option<String>,
-    pub initial: String,
     pub template: bool,
     pub group: bool,
     pub tree_prefix: String,
@@ -46,6 +53,14 @@ pub struct Field {
     /// 公式資料が認める別名の、正規のキー。別名はファイルに値があるときだけ表示する。
     pub alias_of: Option<&'static str>,
     pub sensitive: bool,
+}
+
+impl std::ops::Deref for Field {
+    type Target = FieldInfo;
+
+    fn deref(&self) -> &Self::Target {
+        &self.info
+    }
 }
 
 impl Field {
@@ -97,7 +112,13 @@ fn definitions(provider: Provider) -> Definitions {
     // 設定と同じ文言を表示・検索する。
     let common = |key: &str, kind: Kind, suggestions: &'static str| {
         let (label, description) = catalog::help(provider, key);
-        preset(key, &label, &description, kind, suggestions)
+        preset(
+            catalog::key_path(key),
+            label,
+            description,
+            kind,
+            suggestions,
+        )
     };
     let mut fields = match provider {
         Provider::Claude => vec![
@@ -173,22 +194,23 @@ fn definitions(provider: Provider) -> Definitions {
         } else {
             let (label, description) = catalog::help(provider, &entry.key);
             fields.push(preset(
-                &entry.key,
-                &label,
-                &description,
+                catalog::key_path(&entry.key),
+                label,
+                description,
                 entry.kind.clone(),
                 &entry.type_name,
             ));
             fields.last_mut().expect("field was pushed")
         };
         field.kind = entry.kind.clone();
-        field.choices = entry.choices.clone();
+        let info = Arc::make_mut(&mut field.info);
+        info.choices = entry.choices.clone();
+        info.read_only = entry.read_only.clone();
+        info.initial = entry.initial.clone();
         field.custom = entry.custom;
         field.scope = &entry.scope;
         field.source = &entry.source;
         field.default_value = &entry.default;
-        field.read_only = entry.read_only.clone();
-        field.initial = entry.initial.clone();
         field.retired = entry.retired;
         field.deprecated = entry.deprecated;
         field.status_reason = entry.status_reason.as_deref();
@@ -214,17 +236,7 @@ pub fn fields(config: &Config) -> Vec<Field> {
     let mut fields = definitions.fields.clone();
     if let Some(parsed) = &config.parsed {
         for field in &mut fields {
-            field.value = get_value(parsed, &field.path);
-            if let Parsed::Toml(root) = parsed {
-                let item = field
-                    .path
-                    .iter()
-                    .try_fold(root.as_item(), |item, key| item.get(key));
-                // テーブルの配列もテーブルと同じく全体編集にし、インラインの配列に書き直さない。
-                if item.is_some_and(|item| item.is_table() || item.is_array_of_tables()) {
-                    field.kind = Kind::Document;
-                }
-            }
+            load_value(parsed, field);
         }
         let paths = &definitions.paths;
         match parsed {
@@ -247,7 +259,7 @@ pub fn fields(config: &Config) -> Vec<Field> {
             for (name, _) in providers.iter() {
                 let name = Json::String(name.into());
                 if !field.choices.contains(&name) {
-                    field.choices.push(name);
+                    Arc::make_mut(&mut field.info).choices.push(name);
                 }
             }
         }
@@ -392,27 +404,29 @@ fn sensitive_path(path: &[String]) -> bool {
 }
 
 fn preset(
-    key: &str,
-    label: &str,
-    description: &str,
+    path: Vec<String>,
+    label: String,
+    description: String,
     kind: Kind,
     suggestions: &'static str,
 ) -> Field {
     Field {
-        path: catalog::key_path(key),
-        label: label.into(),
-        description: description.into(),
-        kind: kind.clone(),
+        info: Arc::new(FieldInfo {
+            path,
+            label,
+            description,
+            choices: Vec::new(),
+            read_only: None,
+            initial: String::new(),
+        }),
+        kind,
         suggestions,
         value: None,
         common: true,
-        choices: Vec::new(),
         custom: true,
         scope: "",
         source: "",
         default_value: "",
-        read_only: None,
-        initial: String::new(),
         template: false,
         group: false,
         tree_prefix: String::new(),
@@ -426,61 +440,56 @@ fn preset(
 }
 
 fn extra(path: Vec<String>, value: String, kind: Kind) -> Field {
-    Field {
-        label: path.last().cloned().unwrap_or_default(),
+    let label = path.last().cloned().unwrap_or_default();
+    let mut field = preset(
         path,
-        description: "ファイル内の追加設定。キーと値は元の形式のまま保持されます。".into(),
-        kind: kind.clone(),
-        suggestions: "",
-        value: Some(value),
-        common: false,
-        choices: if kind == Kind::Bool {
-            vec![Json::Bool(true), Json::Bool(false)]
-        } else {
-            Vec::new()
-        },
-        custom: kind != Kind::Bool,
-        scope: "ファイル内の追加設定",
-        source: "",
-        default_value: "",
-        read_only: None,
-        initial: String::new(),
-        template: false,
-        group: false,
-        tree_prefix: String::new(),
-        retired: false,
-        deprecated: false,
-        status_reason: None,
-        status_source: None,
-        alias_of: None,
-        sensitive: false,
+        label,
+        "ファイル内の追加設定。キーと値は元の形式のまま保持されます。".into(),
+        kind,
+        "",
+    );
+    field.value = Some(value);
+    field.common = false;
+    field.scope = "ファイル内の追加設定";
+    if field.kind == Kind::Bool {
+        Arc::make_mut(&mut field.info).choices = vec![Json::Bool(true), Json::Bool(false)];
+        field.custom = false;
     }
+    field
 }
 
-fn get_value(parsed: &Parsed, path: &[String]) -> Option<String> {
+fn load_value(parsed: &Parsed, field: &mut Field) {
     match parsed {
         Parsed::Json(root) => {
-            let mut item = root;
-            for key in path {
-                item = item.get(key)?;
+            if let Some(item) = field.path.iter().try_fold(root, |item, key| item.get(key)) {
+                field.value = Some(json_display(item));
             }
-            Some(match item {
-                Json::String(value) => value.clone(),
-                _ => serde_json::to_string_pretty(item).ok()?,
-            })
         }
         Parsed::Toml(root) => {
-            let mut item = root.as_item();
-            for key in path {
-                item = item.get(key)?;
+            if let Some(item) = field
+                .path
+                .iter()
+                .try_fold(root.as_item(), |item, key| item.get(key))
+            {
+                field.value = Some(toml_display(item));
+                // テーブルの配列も全体編集にし、インラインの配列に書き直さない。
+                if item.is_table() || item.is_array_of_tables() {
+                    field.kind = Kind::Document;
+                }
             }
-            Some(toml_display(item))
         }
     }
 }
 
-/// 現在の値が文字列なら、構造化された値の入力欄に出す表記を返す。`get_value` は文字列の
-/// 中身だけを返すため、JSON は引用符付きの文字列、TOML は外側の装飾を除いた元の表記にする。
+fn json_display(value: &Json) -> String {
+    value
+        .as_str()
+        .map(String::from)
+        .unwrap_or_else(|| serde_json::to_string_pretty(value).unwrap_or_default())
+}
+
+/// 一覧では文字列の中身だけを表示する。構造化された値の入力欄では、JSON は
+/// 引用符付きの文字列、TOML は外側の装飾を除いた元の表記にする。
 pub fn string_literal(parsed: &Parsed, path: &[String]) -> Option<String> {
     match parsed {
         Parsed::Json(root) => path
@@ -568,11 +577,7 @@ fn collect_json(value: &Json, prefix: &[String], fields: &mut Vec<Field>, paths:
                 Json::Bool(_) => Kind::Bool,
                 _ => Kind::Raw,
             };
-            let text = value
-                .as_str()
-                .map(String::from)
-                .unwrap_or_else(|| serde_json::to_string_pretty(value).unwrap_or_default());
-            append_extra(fields, path, text, kind, paths);
+            append_extra(fields, path, json_display(value), kind, paths);
         }
     }
 }
@@ -635,7 +640,7 @@ fn append_extra(
         });
     let field = if let Some(template) = template {
         let mut field = template.clone();
-        field.path = path;
+        Arc::make_mut(&mut field.info).path = path;
         field.value = Some(text);
         field.template = false;
         // 実際の値がテーブルやテーブルの配列なら、テンプレートの型より優先して全体編集にする。
@@ -652,24 +657,15 @@ fn append_extra(
 #[derive(Default)]
 struct SettingNode {
     field: Option<Field>,
-    children: Vec<(String, SettingNode)>,
-    child_indexes: HashMap<String, usize>,
+    children: IndexMap<String, SettingNode>,
 }
 
 impl SettingNode {
     fn insert(&mut self, field: Field) {
         let mut node = self;
         for component in &field.path {
-            // 並び順はVecで保ち、構築中の同階層の検索には索引を使う。
-            let index = if let Some(&index) = node.child_indexes.get(component) {
-                index
-            } else {
-                let index = node.children.len();
-                node.children.push((component.clone(), Self::default()));
-                node.child_indexes.insert(component.clone(), index);
-                index
-            };
-            node = &mut node.children[index].1;
+            // 最初に現れた順を保ち、同じ親の子を一か所にまとめる。
+            node = node.children.entry(component.clone()).or_default();
         }
         node.field = Some(field);
     }
@@ -684,8 +680,7 @@ impl SettingNode {
         {
             return true;
         }
-        self.children
-            .retain_mut(|(_, child)| child.retain_matches(query));
+        self.children.retain(|_, child| child.retain_matches(query));
         !self.children.is_empty()
     }
 }
@@ -707,14 +702,15 @@ pub fn hierarchy(fields: Vec<Field>, provider: Provider, query: &str) -> Vec<Fie
         }
     }
     rows.extend(deprecated);
-    root.children
-        .retain_mut(|(_, node)| node.retain_matches(query));
+    if !query.is_empty() {
+        root.children.retain(|_, node| node.retain_matches(query));
+    }
     flatten_tree(root.children, &mut Vec::new(), "", &mut rows, provider);
     rows
 }
 
 fn flatten_tree(
-    nodes: Vec<(String, SettingNode)>,
+    nodes: IndexMap<String, SettingNode>,
     path: &mut Vec<String>,
     indent: &str,
     rows: &mut Vec<Field>,
@@ -729,15 +725,15 @@ fn flatten_tree(
             let key = catalog::key_text(path);
             let (label, _) = catalog::help(provider, &key);
             let mut group = preset(
-                &key,
-                &label,
-                "関連する設定をまとめた表示用のグループです。子項目を選択して編集してください。",
+                path.clone(),
+                label,
+                "関連する設定をまとめた表示用のグループです。子項目を選択して編集してください。"
+                    .into(),
                 Kind::Document,
                 "",
             );
-            group.path = path.clone();
             group.group = true;
-            group.read_only =
+            Arc::make_mut(&mut group.info).read_only =
                 Some("表示用のグループです。子項目を選択して編集してください。".into());
             group
         });

@@ -1256,6 +1256,20 @@ fn claude_sandbox_ask_preserves_mixed_entries_and_other_paths() {
 }
 
 #[test]
+fn nested_setting_in_existing_inline_table_keeps_siblings_and_comment() {
+    let fixture = Fixture::new();
+    let text = "skills = { extra = 'keep' } # keep\n";
+    let mut config = fixture.config(Provider::Codex, text);
+    let setting = path(&["skills", "bundled", "enabled"]);
+    config.set(&setting, "false", false).unwrap();
+    assert!(config.matches_choice(&setting, &serde_json::json!(false)));
+    assert!(config.text.contains("extra = 'keep'"));
+    assert!(config.text.contains("# keep"));
+    assert!(config.undo());
+    assert_eq!(config.text, text);
+}
+
+#[test]
 fn claude_string_or_array_setting_uses_json_input_and_preserves_unknown_keys() {
     let fixture = Fixture::new();
     let file = fixture.write(
@@ -2461,13 +2475,12 @@ fn hierarchy_search_matches_parent_names_and_handles_no_results() {
     let fixture = Fixture::new();
     let mut app = fixture.app();
     app.focus = Focus::Settings;
-    let label = app
-        .rows()
-        .into_iter()
+    let rows = app.rows();
+    let parent = rows
+        .iter()
         .find(|field| field.key() == "sandbox.network")
-        .unwrap()
-        .label;
-    app.modal = Some(Modal::Search(Editor::new(&label)));
+        .unwrap();
+    app.modal = Some(Modal::Search(Editor::new(&parent.label)));
     app.handle_key(key(KeyCode::Enter));
     assert_eq!(app.current_field().unwrap().key(), "sandbox.network");
     assert!(

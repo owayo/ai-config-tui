@@ -1,4 +1,4 @@
-use std::{path::PathBuf, time::Duration};
+use std::path::PathBuf;
 
 use anyhow::{Result, bail};
 use crossterm::{
@@ -172,12 +172,11 @@ impl App {
     fn event_loop(&mut self, terminal: &mut DefaultTerminal) -> Result<()> {
         while !self.quit {
             terminal.draw(|frame| ui::draw(frame, self))?;
-            if event::poll(Duration::from_millis(200))? {
-                match event::read()? {
-                    Event::Key(key) if key.kind != KeyEventKind::Release => self.handle_key(key),
-                    Event::Paste(text) => self.paste(&text),
-                    _ => {}
-                }
+            // タイマーで変わる表示はない。入力や端末サイズの変更まで再描画を待つ。
+            match event::read()? {
+                Event::Key(key) if key.kind != KeyEventKind::Release => self.handle_key(key),
+                Event::Paste(text) => self.paste(&text),
+                _ => {}
             }
         }
         Ok(())
@@ -245,7 +244,7 @@ impl App {
                     {
                         self.message(reason, true);
                     } else {
-                        self.confirm(Action::Reset(field.path));
+                        self.confirm(Action::Reset(field.path.clone()));
                     }
                 }
             }
