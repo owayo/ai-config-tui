@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "verified_at": "2026-12-19",
+  "verified_at": "2026-12-22",
   "sources": {
     "claude-settings": "https://code.claude.com/docs/en/settings-reference.md",
     "claude-models": "https://code.claude.com/docs/en/model-config.md",
@@ -12,8 +12,8 @@
     "codex-feature-aliases": "https://raw.githubusercontent.com/openai/codex/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/legacy.rs"
   },
   "source_sha256": {
-    "claude-settings": "f061b566e29215b81d4c48451d515a040f24171be150892b69e3af07c65c4c6d",
-    "claude-models": "b6d6011be9b9d52b5b593ae1d3e1266b927e65bdccf9050909c08f5b2d1d3845",
+    "claude-settings": "4f566b6ea6aadef65e8801afcfb2e6127142118e22a155267bac472fe6607f17",
+    "claude-models": "98edd75bbee36199df565ef3368bd9ff7a6fff6c1e658252e2d61026a74ee6c3",
     "claude-output-styles": "4bbebc2133dfb7fa3bdabbb917ccfa61d23b9ca0d157ab259690b00c785e1c80",
     "codex-settings": "6e8b5d16eb14126367ddc6d05fafe2f0fb847db126cdadc01a98919b19791856",
     "codex-schema": "fa77604156502b1de892580f3f230ce0dcd93df59d8a1ab565549422fcd9447c",
@@ -473,7 +473,7 @@
     },
     {
       "key": "permissions",
-      "type_name": "object with allow, ask, deny, additionalDirectories, blockReadsOutsideWorkingDirectories, blockWritesOutsideWorkingDirectories, defaultMode, denyInsteadOfPrompting, disableBypassPermissionsMode, and disableAutoMode",
+      "type_name": "object with keys such as allow, ask, deny, additionalDirectories, blockReadsOutsideWorkingDirectories, blockWritesOutsideWorkingDirectories, defaultMode, denyInsteadOfPrompting, disableBypassPermissionsMode, and disableAutoMode",
       "kind": "raw",
       "choices": [],
       "custom": true,
@@ -779,7 +779,7 @@
     },
     {
       "key": "sandbox.filesystem",
-      "type_name": "object with allowWrite, denyWrite, denyRead, and allowRead arrays, plus the allowManagedReadPathsOnly and disabled Booleans",
+      "type_name": "object with allowWrite, denyWrite, denyRead, allowRead, and ask arrays, plus the allowManagedReadPathsOnly and disabled Booleans",
       "kind": "raw",
       "choices": [],
       "custom": true,
@@ -841,6 +841,20 @@
       "custom": true,
       "scope": "Any file, with limits on project and local settings",
       "source": "https://code.claude.com/docs/en/settings-reference#sandbox-filesystem-allowread",
+      "default": "未指定",
+      "read_only": null,
+      "initial": "[]",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "sandbox.filesystem.ask",
+      "type_name": "array of path strings, using the sandbox path prefixes, or objects with a path field and these optional fields:",
+      "kind": "raw",
+      "choices": [],
+      "custom": true,
+      "scope": "Any file",
+      "source": "https://code.claude.com/docs/en/settings-reference#sandbox-filesystem-ask",
       "default": "未指定",
       "read_only": null,
       "initial": "[]",
@@ -4158,7 +4172,7 @@
       ],
       "custom": false,
       "scope": "Managed",
-      "source": "https://github.com/anthropics/claude-code/blob/v2.1.353/CHANGELOG.md#21340",
+      "source": "https://github.com/anthropics/claude-code/blob/v2.1.355/CHANGELOG.md#21340",
       "default": "未指定",
       "read_only": "管理者専用の設定です。ユーザーのsettings.jsonでは適用されません。",
       "initial": "",
@@ -4175,7 +4189,7 @@
       ],
       "custom": false,
       "scope": "Managed",
-      "source": "https://github.com/anthropics/claude-code/blob/v2.1.353/CHANGELOG.md#21345",
+      "source": "https://github.com/anthropics/claude-code/blob/v2.1.355/CHANGELOG.md#21345",
       "default": "未指定",
       "read_only": "管理者専用の設定です。ユーザーのsettings.jsonでは適用されません。",
       "initial": "",
@@ -4192,7 +4206,7 @@
       ],
       "custom": false,
       "scope": "Managed",
-      "source": "https://github.com/anthropics/claude-code/blob/v2.1.353/CHANGELOG.md#21345",
+      "source": "https://github.com/anthropics/claude-code/blob/v2.1.355/CHANGELOG.md#21345",
       "default": "未指定",
       "read_only": "管理者専用の設定です。ユーザーのsettings.jsonでは適用されません。",
       "initial": "",
@@ -4209,7 +4223,7 @@
       ],
       "custom": false,
       "scope": "Managed",
-      "source": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk/-/claude-agent-sdk-0.3.353.tgz",
+      "source": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk/-/claude-agent-sdk-0.3.355.tgz",
       "default": "未指定",
       "read_only": "管理者専用の設定です。ユーザーのsettings.jsonでは適用されません。",
       "initial": "",
@@ -4223,7 +4237,7 @@
       "choices": [],
       "custom": true,
       "scope": "Managed",
-      "source": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk/-/claude-agent-sdk-0.3.353.tgz",
+      "source": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk/-/claude-agent-sdk-0.3.355.tgz",
       "default": "未指定",
       "read_only": "管理者専用の設定です。ユーザーのsettings.jsonでは適用されません。",
       "initial": "",
@@ -4291,7 +4305,7 @@
       "read_only": "公式資料で廃止とされている設定です。",
       "initial": "{}",
       "status_reason": "Claude Code 2.1.323で削除されました。サブエージェントの行は常に既定の表示になり、このキーが残っていても設定ファイルは読み込まれます。",
-      "status_source": "https://github.com/anthropics/claude-code/blob/v2.1.353/CHANGELOG.md#21323"
+      "status_source": "https://github.com/anthropics/claude-code/blob/v2.1.355/CHANGELOG.md#21323"
     }
   ],
   "codex": [

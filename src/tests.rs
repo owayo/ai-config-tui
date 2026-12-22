@@ -1200,6 +1200,62 @@ fn dotted_codex_notice_is_matched_toggled_and_saved_as_one_quoted_key() {
 }
 
 #[test]
+fn claude_sandbox_ask_preserves_mixed_entries_and_other_paths() {
+    let fixture = Fixture::new();
+    let file = fixture.write(
+        ".claude/settings.json",
+        r#"{"sandbox":{"filesystem":{"allowWrite":["./build"]}},"unknown":42}"#,
+    );
+    let mut app = fixture.app();
+    let name = "sandbox.filesystem.ask";
+    app.query = "アクセスの確認".into();
+    let rows = app.rows();
+    let field = rows.iter().find(|row| row.key() == name).unwrap();
+    assert!(field.value.is_none());
+    assert!(field.disabled_reason().is_none());
+    assert_eq!(field.initial, "[]");
+    let entries = serde_json::json!([
+        "~/資料",
+        {"path": "./reports", "access": "write", "yesLasts": "session", "reason": "確認"}
+    ]);
+    select_field(&mut app, name);
+    let Some(Modal::Edit { editor, plain, .. }) = &mut app.modal else {
+        panic!("パスの配列を編集できません");
+    };
+    assert!(!*plain);
+    *editor = Editor::new("[");
+    app.handle_key(control('s'));
+    assert!(!app.config().unwrap().dirty());
+    let Some(Modal::Edit {
+        editor,
+        error: Some(_),
+        ..
+    }) = &mut app.modal
+    else {
+        panic!("構文エラーを直すための入力画面が閉じました");
+    };
+    *editor = Editor::new(&entries.to_string());
+    app.handle_key(control('s'));
+    assert!(app.modal.is_none());
+    app.config_mut().unwrap().save().unwrap();
+    let saved: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(file).unwrap()).unwrap();
+    assert_eq!(saved["sandbox"]["filesystem"]["ask"], entries);
+    assert_eq!(saved["sandbox"]["filesystem"]["allowWrite"][0], "./build");
+    assert_eq!(saved["unknown"], 42);
+
+    select_field(&mut app, name);
+    app.handle_key(control('s'));
+    assert!(!app.config().unwrap().dirty());
+    app.handle_key(key(KeyCode::Char('d')));
+    app.handle_key(key(KeyCode::Enter));
+    assert!(app.current_field().unwrap().value.is_none());
+    app.handle_key(key(KeyCode::Char('u')));
+    assert!(!app.config().unwrap().dirty());
+    assert!(app.current_field().unwrap().value.is_some());
+}
+
+#[test]
 fn claude_string_or_array_setting_uses_json_input_and_preserves_unknown_keys() {
     let fixture = Fixture::new();
     let file = fixture.write(

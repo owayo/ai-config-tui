@@ -26,11 +26,11 @@
     },
     "enforceAvailableModels": {
       "label": "既定モデルの許可制限",
-      "description": "既定モデルの選択にもモデル許可リストを適用します。"
+      "description": "空でないavailableModelsの許可リストを既定モデルにも適用します。組織が管理者設定を配布している場合、このキーは管理者設定だけが有効です。"
     },
     "fallbackModel": {
       "label": "代替モデル",
-      "description": "主モデルが混雑しているときに使うモデル。"
+      "description": "主モデルが混雑中か利用できないときに試すモデルの別名やIDを順に並べます。次のターンは主モデルから試します。"
     },
     "fastMode": {
       "label": "高速モード",
@@ -50,7 +50,7 @@
     },
     "model": {
       "label": "起動時のモデル",
-      "description": "新しいセッションで使うモデル。"
+      "description": "新しいセッションで使うモデル。別名かモデルIDを指定します。Claude Code 2.1.354以降でOpus 5.6・Sonnet 5.6を使えるかは、接続先や組織の設定によって異なります。"
     },
     "modelOverrides": {
       "label": "モデルIDの置き換え",
@@ -93,8 +93,8 @@
       "description": "作業の内容に応じてワークフローを計画させます。"
     },
     "allowManagedPermissionRulesOnly": {
-      "label": "管理者の権限ルールだけ適用",
-      "description": "権限ルールの読み込み元を管理者設定に限定します。"
+      "label": "管理者以外の権限ルールを制限",
+      "description": "ユーザー・プロジェクト・ローカル設定や--settings、--allowedToolsの権限ルールを制限します。サンドボックスでは、EditやWebFetchの許可ルールで書き込み先や接続先が広がる場合があります。"
     },
     "autoMode": {
       "label": "自動権限判定のルール",
@@ -239,6 +239,10 @@
     "sandbox.filesystem.allowWrite": {
       "label": "書き込みを追加許可",
       "description": "隔離内で書き込みを許可するパス。LinuxとWSL2では、まだ存在しないパスを指定しても効きません。"
+    },
+    "sandbox.filesystem.ask": {
+      "label": "アクセスの確認が必要なパス",
+      "description": "Claude Code 2.1.354以降で、隔離したコマンドのアクセスを許可するまで制限します。パス文字列かpathを持つオブジェクトの配列で指定します。accessをwriteにすると書き込みだけが対象です。許可してもdenyRead・denyWriteの禁止は残ります。"
     },
     "sandbox.filesystem.denyRead": {
       "label": "読み込み禁止パス",

@@ -4,9 +4,9 @@
     "subagentStatusLine": {
       "status": "retired",
       "reason": "Claude Code 2.1.323で削除されました。サブエージェントの行は常に既定の表示になり、このキーが残っていても設定ファイルは読み込まれます。",
-      "evidence": "https://github.com/anthropics/claude-code/blob/v2.1.353/CHANGELOG.md#21323",
+      "evidence": "https://github.com/anthropics/claude-code/blob/v2.1.355/CHANGELOG.md#21323",
       "effective_since": "2.1.323",
-      "verified_in": "2.1.353"
+      "verified_in": "2.1.355"
     }
   },
   "codex": {
