@@ -1606,6 +1606,12 @@ fn secrets_inside_values_that_are_not_split_into_rows_are_masked() {
         (
             "Claude · Default",
             ".claude/settings.json",
+            r#"{"myService":{"httpHeaders":{"Cookie":"hidden123"}}}"#,
+            "myService",
+        ),
+        (
+            "Claude · Default",
+            ".claude/settings.json",
             r#"{"hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"http","url":"https://hooks.example.com/pre","headers":{"Authorization":"Bearer hidden123"}}]}]}}"#,
             "hooks",
         ),
@@ -3833,6 +3839,33 @@ fn shared_definitions_do_not_share_profile_data() {
     assert_eq!(work.choices, ["openai", "work"]);
     assert_eq!(home.choices, ["openai", "home"]);
     assert_eq!(provider(&first).choices, work.choices);
+}
+
+#[test]
+fn named_server_paths_and_masking_are_local_to_the_profile() {
+    let fixture = Fixture::new();
+    let work = fixture.config(
+        Provider::Codex,
+        "[mcp_servers.'a.b']\ncommand = 'work'\nhttpHeaders = { Cookie = 'private' }\n",
+    );
+    let home = fixture.config(Provider::Codex, "[mcp_servers.home]\ncommand = 'home'\n");
+    for (config, server, value, masked) in [
+        (&work, "a.b", "work", true),
+        (&home, "home", "home", false),
+        (&work, "a.b", "work", true),
+    ] {
+        let rows = fields::fields(config);
+        let parent = rows.iter().find(|row| row.key() == "mcp_servers").unwrap();
+        assert_eq!(parent.sensitive, masked);
+        let commands = rows
+            .iter()
+            .filter(|row| row.path.last().is_some_and(|key| key == "command"))
+            .filter(|row| row.path[0] == "mcp_servers" && row.value.is_some())
+            .collect::<Vec<_>>();
+        assert_eq!(commands.len(), 1);
+        assert_eq!(commands[0].path, ["mcp_servers", server, "command"]);
+        assert_eq!(commands[0].value.as_deref(), Some(value));
+    }
 }
 
 #[test]

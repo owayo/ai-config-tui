@@ -375,17 +375,19 @@ fn sensitive_path(path: &[String]) -> bool {
     }
     path.iter().any(|part| {
         let key = part.to_lowercase().replace('-', "_");
-        matches!(key.as_str(), "env" | "headers" | "http_headers")
-            || [
-                "token",
-                "secret",
-                "password",
-                "api_key",
-                "apikey",
-                "authorization",
-            ]
-            .iter()
-            .any(|word| key.contains(word))
+        matches!(
+            key.as_str(),
+            "env" | "headers" | "http_headers" | "httpheaders"
+        ) || [
+            "token",
+            "secret",
+            "password",
+            "api_key",
+            "apikey",
+            "authorization",
+        ]
+        .iter()
+        .any(|word| key.contains(word))
     })
 }
 
