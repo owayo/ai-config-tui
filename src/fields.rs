@@ -98,6 +98,17 @@ impl Field {
             Some("任意の名前や配列要素を含む参照用のテンプレートです。Eの全体編集で実際の名前や配列を設定してください。既存の名前付き項目は具体名でも一覧に表示されます。")
         } else { None })
     }
+    /// 値を入れ、実際の型に合わせて編集の方法を決める。テーブルは定義の型によらず全体編集に
+    /// する。文字列の項目に別の型の値が入っていれば、その表記のまま編集する。文字列として
+    /// 開くと、変えずに反映しただけで型が変わる。
+    fn set_value(&mut self, value: String, actual: Kind) {
+        self.value = Some(value);
+        if actual == Kind::Document {
+            self.kind = Kind::Document;
+        } else if self.kind == Kind::String && actual != Kind::String {
+            self.kind = Kind::Raw;
+        }
+    }
 }
 
 // 同梱データだけから作る。プロファイルの値や独自の候補、マスクの状態は共有しない。
@@ -388,7 +399,10 @@ fn toml_table_has_sensitive_key(table: &dyn TableLike, path: &mut Vec<String>) -
 }
 
 fn sensitive_path(path: &[String]) -> bool {
-    if path.len() >= 2 && path[0] == "shell_environment_policy" && path[1] == "set" {
+    if path
+        .windows(2)
+        .any(|pair| pair[0] == "shell_environment_policy" && pair[1] == "set")
+    {
         return true;
     }
     path.iter().any(|part| {
@@ -468,7 +482,7 @@ fn load_value(parsed: &Parsed, field: &mut Field) {
     match parsed {
         Parsed::Json(root) => {
             if let Some(item) = field.path.iter().try_fold(root, |item, key| item.get(key)) {
-                field.value = Some(json_display(item));
+                field.set_value(json_display(item), json_kind(item));
             }
         }
         Parsed::Toml(root) => {
@@ -477,13 +491,42 @@ fn load_value(parsed: &Parsed, field: &mut Field) {
                 .iter()
                 .try_fold(root.as_item(), |item, key| item.get(key))
             {
-                field.value = Some(toml_display(item));
-                // テーブルの配列も全体編集にし、インラインの配列に書き直さない。
-                if item.is_table() || item.is_array_of_tables() {
-                    field.kind = Kind::Document;
-                }
+                // 参照専用の表は子の行を出さないので、子の表も見出し付きで値に含める。
+                // Table の Display は直下の値しか書かない。
+                let value = match item.as_table() {
+                    Some(table) if field.disabled_reason().is_some() => {
+                        let mut table = table.clone();
+                        // ドット付きキーの表は、文書の根にすると書き出されない。
+                        table.set_dotted(false);
+                        let text = toml_edit::DocumentMut::from(table).to_string();
+                        text.trim().into()
+                    }
+                    _ => toml_display(item),
+                };
+                field.set_value(value, toml_kind(item));
             }
         }
+    }
+}
+
+fn json_kind(value: &Json) -> Kind {
+    match value {
+        Json::String(_) => Kind::String,
+        Json::Bool(_) => Kind::Bool,
+        _ => Kind::Raw,
+    }
+}
+
+/// テーブルの配列も全体編集にし、インラインの配列に書き直さない。
+fn toml_kind(item: &toml_edit::Item) -> Kind {
+    if item.is_str() {
+        Kind::String
+    } else if item.is_bool() {
+        Kind::Bool
+    } else if item.is_table() || item.is_array_of_tables() {
+        Kind::Document
+    } else {
+        Kind::Raw
     }
 }
 
@@ -599,12 +642,7 @@ fn collect_json(value: &Json, prefix: &[String], fields: &mut Vec<Field>, paths:
         if paths.parents.contains(&path) && value.is_object() {
             collect_json(value, &path, fields, paths);
         } else {
-            let kind = match value {
-                Json::String(_) => Kind::String,
-                Json::Bool(_) => Kind::Bool,
-                _ => Kind::Raw,
-            };
-            append_extra(fields, path, json_display(value), kind, paths);
+            append_extra(fields, path, json_display(value), json_kind(value), paths);
         }
     }
 }
@@ -630,17 +668,7 @@ fn collect_toml(
         if let Some(table) = value.as_table_like().filter(|table| !table.is_empty()) {
             collect_toml(table, &path, fields, paths);
         } else {
-            let kind = if value.is_str() {
-                Kind::String
-            } else if value.is_bool() {
-                Kind::Bool
-            } else if value.is_array_of_tables() || value.is_table() {
-                Kind::Document
-            } else {
-                Kind::Raw
-            };
-            let text = toml_display(value);
-            append_extra(fields, path, text, kind, paths);
+            append_extra(fields, path, toml_display(value), toml_kind(value), paths);
         }
     }
 }
@@ -655,12 +683,8 @@ fn append_extra(
     let field = if let Some(template) = paths.template(&path, fields) {
         let mut field = template.clone();
         Arc::make_mut(&mut field.info).path = path;
-        field.value = Some(text);
+        field.set_value(text, kind);
         field.template = false;
-        // 実際の値がテーブルやテーブルの配列なら、テンプレートの型より優先して全体編集にする。
-        if kind == Kind::Document {
-            field.kind = Kind::Document;
-        }
         field
     } else {
         extra(path, text, kind)

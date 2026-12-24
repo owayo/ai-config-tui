@@ -85,6 +85,12 @@ fn screen_text(terminal: &Terminal<TestBackend>) -> String {
     text
 }
 
+fn screen(app: &mut App, width: u16, height: u16) -> String {
+    let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
+    terminal.draw(|frame| ui::draw(frame, app)).unwrap();
+    screen_text(&terminal)
+}
+
 #[test]
 fn web_search_picker_explains_modes_scrolls_and_saves_only_the_chosen_value() {
     let fixture = Fixture::new();
@@ -3646,6 +3652,59 @@ fn raw_values_holding_strings_open_with_their_literal_and_apply_unchanged() {
 }
 
 #[test]
+fn string_settings_holding_other_types_open_with_their_literal_and_apply_unchanged() {
+    // 文字列の項目に配列や数値が入っていれば、その表記のまま編集する。中身を文字列として
+    // 開くと、変えずに反映しただけで型が変わる。
+    let codex = ".codex/config.toml";
+    for (file, original, name, literal) in [
+        (
+            codex,
+            "developer_instructions = ['a', 'b'] # keep\n",
+            "developer_instructions",
+            "['a', 'b']",
+        ),
+        (
+            codex,
+            "developer_instructions = 5\n",
+            "developer_instructions",
+            "5",
+        ),
+        (
+            codex,
+            "[mcp_servers.work]\ncwd = true\n",
+            "mcp_servers.work.cwd",
+            "true",
+        ),
+        (
+            ".claude/settings.json",
+            "{\n  \"plansDirectory\": 5\n}\n",
+            "plansDirectory",
+            "5",
+        ),
+    ] {
+        let fixture = Fixture::new();
+        fixture.write(file, original);
+        let mut app = fixture.app();
+        if file == codex {
+            app.handle_key(key(KeyCode::Char(']')));
+        }
+        select_field(&mut app, name);
+        let Some(Modal::Edit { editor, plain, .. }) = &app.modal else {
+            panic!()
+        };
+        assert!(!plain);
+        assert_eq!(editor.text(), literal);
+        app.handle_key(control('s'));
+        assert!(app.modal.is_none());
+        assert_eq!(app.config().unwrap().text, original);
+        assert_eq!(app.dirty_count(), 0);
+        // 詳細欄も「引用符不要」とは案内しない。
+        let screen = screen(&mut app, 160, 40);
+        assert!(screen.contains("構造化された値"), "{screen}");
+    }
+}
+
+#[test]
 fn pasted_cr_and_crlf_line_breaks_start_new_lines() {
     // 端末によっては貼り付けの改行がCRだけやCRLFで届く。複数行の入力欄では改行にし、
     // 1行の入力欄ではこれまでどおり取り除く。
@@ -3873,6 +3932,42 @@ fn retired_profile_tables_do_not_offer_editable_descendants() {
     assert_eq!(app.config().unwrap().text, "model = 'local'\n");
     app.handle_key(key(KeyCode::Char('u')));
     assert_eq!(app.config().unwrap().text, original);
+}
+
+#[test]
+fn legacy_profile_tables_show_their_contents_unless_they_hold_secrets() {
+    // 旧 profiles の子は行に分けないので、どの表記でも 1 行に内容をまとめて見せる。
+    // 環境変数の値はキー名で判定できないため、入れ子の set も丸ごと隠す。
+    let fixture = Fixture::new();
+    for text in [
+        "[profiles.work]\nmodel = 'older'\n",
+        "[profiles.work.features]\nundo = 'older'\n",
+        "profiles.work = { model = 'older' }\n",
+        "profiles.work.model = 'older'\n",
+        "[profiles]\nwork = { model = 'older' }\n",
+    ] {
+        let rows = fields::fields(&fixture.config(Provider::Codex, text));
+        let field = rows.iter().find(|field| field.key() == "profiles").unwrap();
+        let value = field.value.as_deref().unwrap();
+        assert!(!field.sensitive, "{text}");
+        assert!(
+            value.contains("work") && value.contains("older"),
+            "{text}{value:?}"
+        );
+    }
+    for text in [
+        "[profiles.work.shell_environment_policy.set]\nFOO = 'hidden123'\n",
+        "[profiles]\nwork = { shell_environment_policy = { set = { FOO = 'hidden123' } } }\n",
+        "profiles.work.shell_environment_policy.set.FOO = 'hidden123'\n",
+    ] {
+        fixture.write(".codex/config.toml", text);
+        let mut app = fixture.app();
+        app.handle_key(key(KeyCode::Char(']')));
+        assert_eq!(app.current_field().unwrap().key(), "profiles");
+        let screen = screen(&mut app, 120, 40);
+        assert!(screen.contains("[hidden]"), "{screen}");
+        assert!(!screen.contains("hidden123"), "{screen}");
+    }
 }
 
 #[test]
