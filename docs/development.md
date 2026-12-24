@@ -74,3 +74,5 @@ Claude Code・Codex それぞれについて、未設定のファイルと追加
 - [2026-12-09](maintenance-2026-12-09.md)
 - [2026-12-12](maintenance-2026-12-12.md)
 - [2026-12-20](maintenance-2026-12-20.md)
+- [2026-12-23](maintenance-2026-12-23.md)
+- [2026-12-25](maintenance-2026-12-25.md)
