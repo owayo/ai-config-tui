@@ -2415,6 +2415,80 @@ fn codex_hierarchy_keeps_quoted_names_whole_and_uses_codex_group_labels() {
 }
 
 #[test]
+fn concrete_tables_show_and_find_the_name_and_description_of_their_template() {
+    // 名前付きの表の途中の階層 (permissions.work.network.mitm など) はカタログに行がなく、
+    // 表示用のグループになる。確かめて登録した名称と説明は、任意名のテンプレートから引く。
+    let help: serde_json::Value =
+        serde_json::from_str(include_str!("../data/settings-help.ja.json")).unwrap();
+    let fixture = Fixture::new();
+    fixture.write(
+        ".codex/config.toml",
+        "[permissions.work.network.mitm.hooks.\"api.example\"]\nhost = 'api.example.com'\n[model_providers.\"work.api\".aws]\nprofile = 'example'\n",
+    );
+    let mut app = fixture.app();
+    app.handle_key(key(KeyCode::Char(']')));
+    app.focus = Focus::Settings;
+    let mitm = path(&["permissions", "work", "network", "mitm"]);
+    let text = &help["codex"]["permissions.<name>.network.mitm"];
+    let rows = app.rows();
+    for (actual, template) in [
+        (mitm.clone(), "permissions.<name>.network.mitm"),
+        (
+            path(&["model_providers", "work.api"]),
+            "model_providers.<id>",
+        ),
+    ] {
+        let group = rows.iter().find(|field| field.path == actual).unwrap();
+        assert!(group.group && !group.template, "{template}");
+        assert!(group.value.is_none() && group.disabled_reason().is_some());
+        assert_eq!(group.label, help["codex"][template]["label"]);
+        assert_eq!(group.description, help["codex"][template]["description"]);
+    }
+    // 名称を登録していない階層は、ほかの項目の説明を借りずに具体名で見分ける。
+    let unnamed = rows
+        .iter()
+        .find(|field| field.path == path(&["model_providers", "work.api", "aws"]))
+        .unwrap();
+    assert!(unnamed.group && unnamed.label.contains("Work.api"));
+    assert!(!help["codex"]["model_providers.<id>.aws"].is_object());
+
+    // 名称で検索すると、テンプレートだけでなく具体名の表も子と一緒に残る。
+    app.query = text["label"].as_str().unwrap().into();
+    let rows = app.rows();
+    let index = rows.iter().position(|field| field.path == mitm).unwrap();
+    assert!(rows.iter().any(|field| {
+        field.path[..field.path.len() - 1]
+            == path(&[
+                "permissions",
+                "work",
+                "network",
+                "mitm",
+                "hooks",
+                "api.example",
+            ])
+            && field.value.as_deref() == Some("api.example.com")
+    }));
+    assert!(rows.iter().all(|field| field.path[0] == "permissions"));
+
+    // 説明欄には、設定の説明と一緒に、編集できない理由も示す。
+    app.table_state.select(Some(index));
+    let mut terminal = Terminal::new(TestBackend::new(220, 60)).unwrap();
+    terminal.draw(|frame| ui::draw(frame, &mut app)).unwrap();
+    let screen = screen_text(&terminal);
+    assert!(
+        screen.contains("階層: permissions.work.network.mitm"),
+        "{screen}"
+    );
+    assert!(screen.contains("プロキシが要求の中身を調べ"), "{screen}");
+    assert!(screen.contains("子項目を選択して編集"), "{screen}");
+    for code in [KeyCode::Enter, KeyCode::Char(' '), KeyCode::Char('d')] {
+        app.handle_key(key(code));
+        assert!(app.modal.is_none(), "{code:?}");
+    }
+    assert!(!app.config().unwrap().dirty());
+}
+
+#[test]
 fn hierarchy_search_keeps_ancestors_selects_the_match_and_renders_the_full_key() {
     let fixture = Fixture::new();
     let mut app = fixture.app();

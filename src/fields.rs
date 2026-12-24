@@ -106,6 +106,17 @@ struct Definitions {
     paths: FieldPaths,
 }
 
+impl Definitions {
+    fn bundled(provider: Provider) -> &'static Self {
+        static CLAUDE: LazyLock<Definitions> = LazyLock::new(|| definitions(Provider::Claude));
+        static CODEX: LazyLock<Definitions> = LazyLock::new(|| definitions(Provider::Codex));
+        match provider {
+            Provider::Claude => &CLAUDE,
+            Provider::Codex => &CODEX,
+        }
+    }
+}
+
 fn definitions(provider: Provider) -> Definitions {
     // よく使う設定は、ここで型と入力の例だけを決める。名前と説明は、公式資料で確かめて
     // 管理している同梱の日本語の説明 (data/settings-help.ja.json) から引き、ほかの
@@ -227,12 +238,7 @@ fn definitions(provider: Provider) -> Definitions {
 }
 
 pub fn fields(config: &Config) -> Vec<Field> {
-    static CLAUDE: LazyLock<Definitions> = LazyLock::new(|| definitions(Provider::Claude));
-    static CODEX: LazyLock<Definitions> = LazyLock::new(|| definitions(Provider::Codex));
-    let definitions = match config.provider {
-        Provider::Claude => &*CLAUDE,
-        Provider::Codex => &*CODEX,
-    };
+    let definitions = Definitions::bundled(config.provider);
     let mut fields = definitions.fields.clone();
     if let Some(parsed) = &config.parsed {
         for field in &mut fields {
@@ -526,7 +532,8 @@ fn toml_display(item: &toml_edit::Item) -> String {
 struct FieldPaths {
     exact: HashMap<Vec<String>, usize>,
     parents: HashSet<Vec<String>>,
-    templates: HashMap<usize, Vec<usize>>,
+    /// 最上位のキーと部品の数で分けた、テンプレートの定義の位置。
+    templates: HashMap<String, HashMap<usize, Vec<usize>>>,
 }
 
 impl FieldPaths {
@@ -542,14 +549,34 @@ impl FieldPaths {
                 paths.parents.insert(field.path[..length].to_vec());
             }
             if field.template {
+                // 最上位のキーはどの定義でも固定の名前なので、照合する範囲を先に絞れる。
+                debug_assert!(!catalog::is_template_part(&field.path[0]));
                 paths
                     .templates
+                    .entry(field.path[0].clone())
+                    .or_default()
                     .entry(field.path.len())
                     .or_default()
                     .push(index);
             }
         }
         paths
+    }
+
+    /// 具体名のパスに対応するテンプレートの定義を、同じ並びの `fields` から探す。
+    fn template<'a>(&self, path: &[String], fields: &'a [Field]) -> Option<&'a Field> {
+        self.templates
+            .get(path.first()?)?
+            .get(&path.len())?
+            .iter()
+            .map(|&index| &fields[index])
+            .find(|field| {
+                field
+                    .path
+                    .iter()
+                    .zip(path)
+                    .all(|(expected, actual)| catalog::segment_matches(expected, actual))
+            })
     }
 }
 
@@ -625,20 +652,7 @@ fn append_extra(
     kind: Kind,
     paths: &FieldPaths,
 ) {
-    let template = paths
-        .templates
-        .get(&path.len())
-        .into_iter()
-        .flatten()
-        .map(|&index| &fields[index])
-        .find(|field| {
-            field
-                .path
-                .iter()
-                .zip(&path)
-                .all(|(expected, actual)| catalog::segment_matches(expected, actual))
-        });
-    let field = if let Some(template) = template {
+    let field = if let Some(template) = paths.template(&path, fields) {
         let mut field = template.clone();
         Arc::make_mut(&mut field.info).path = path;
         field.value = Some(text);
@@ -670,19 +684,42 @@ impl SettingNode {
         node.field = Some(field);
     }
 
-    fn retain_matches(&mut self, query: &str) -> bool {
+    /// この階層のパス。行がない階層にも、行を持つ子孫が必ずある。
+    fn path(&self, depth: usize) -> &[String] {
+        match &self.field {
+            Some(field) => &field.path[..depth],
+            None => self
+                .children
+                .values()
+                .next()
+                .map_or(&[], |child| child.path(depth)),
+        }
+    }
+
+    fn retain_matches(&mut self, depth: usize, provider: Provider, query: &str) -> bool {
         // 親が一致したら子も含める。子が一致したら親を残し、実在する親項目の
-        // 編集用メタデータも保持する。
-        if self
-            .field
-            .as_ref()
-            .is_some_and(|field| field.matches_query(query))
-        {
+        // 編集用メタデータも保持する。行がない具体名の表は、テンプレートの名称と説明で照合する。
+        let definition = match &self.field {
+            Some(field) => Some(field),
+            None => named_template(self.path(depth), provider),
+        };
+        if definition.is_some_and(|field| field.matches_query(query)) {
             return true;
         }
-        self.children.retain(|_, child| child.retain_matches(query));
+        self.children
+            .retain(|_, child| child.retain_matches(depth + 1, provider, query));
         !self.children.is_empty()
     }
+}
+
+/// 具体名の表に対応する、名称と説明を登録したテンプレートの定義。登録していない
+/// テンプレートの合成名は具体名を含まず、見分けられないので使わない。
+fn named_template(path: &[String], provider: Provider) -> Option<&'static Field> {
+    let definitions = Definitions::bundled(provider);
+    definitions
+        .paths
+        .template(path, &definitions.fields)
+        .filter(|field| !field.description.is_empty())
 }
 
 pub fn hierarchy(fields: Vec<Field>, provider: Provider, query: &str) -> Vec<Field> {
@@ -703,7 +740,8 @@ pub fn hierarchy(fields: Vec<Field>, provider: Provider, query: &str) -> Vec<Fie
     }
     rows.extend(deprecated);
     if !query.is_empty() {
-        root.children.retain(|_, node| node.retain_matches(query));
+        root.children
+            .retain(|_, node| node.retain_matches(1, provider, query));
     }
     flatten_tree(root.children, &mut Vec::new(), "", &mut rows, provider);
     rows
@@ -722,16 +760,14 @@ fn flatten_tree(
         let last = index + 1 == count;
         let root = path.len() == 1;
         let mut field = node.field.unwrap_or_else(|| {
-            let key = catalog::key_text(path);
-            let (label, _) = catalog::help(provider, &key);
-            let mut group = preset(
-                path.clone(),
-                label,
-                "関連する設定をまとめた表示用のグループです。子項目を選択して編集してください。"
-                    .into(),
-                Kind::Document,
-                "",
-            );
+            let (label, description) = match named_template(path, provider) {
+                Some(template) => (template.label.clone(), template.description.clone()),
+                None => (
+                    catalog::help(provider, &catalog::key_text(path)).0,
+                    "関連する設定をまとめた階層です。".into(),
+                ),
+            };
+            let mut group = preset(path.clone(), label, description, Kind::Document, "");
             group.group = true;
             Arc::make_mut(&mut group.info).read_only =
                 Some("表示用のグループです。子項目を選択して編集してください。".into());

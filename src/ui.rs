@@ -310,24 +310,24 @@ fn content(frame: &mut Frame, app: &mut App, area: Rect) {
             Style::default().fg(setting_color(field, TEXT)),
         )));
         detail.push(Line::from(""));
+        let disabled = field.disabled_reason();
+        if let Some(reason) = disabled {
+            detail.push(Line::from(Span::styled(
+                safe(reason),
+                Style::default().fg(setting_color(field, AMBER)),
+            )));
+        } else {
+            detail.push(Line::from(Span::styled(
+                match field.kind {
+                    Kind::String => "文字列 · 引用符不要",
+                    Kind::Bool => "真偽値 · Spaceで切替",
+                    Kind::Raw => "構造化された値 · Enterで編集",
+                    Kind::Document => "全体編集で変更",
+                },
+                Style::default().fg(AMBER),
+            )));
+        }
         if !field.group {
-            let disabled = field.disabled_reason();
-            if let Some(reason) = disabled {
-                detail.push(Line::from(Span::styled(
-                    safe(reason),
-                    Style::default().fg(setting_color(field, AMBER)),
-                )));
-            } else {
-                detail.push(Line::from(Span::styled(
-                    match field.kind {
-                        Kind::String => "文字列 · 引用符不要",
-                        Kind::Bool => "真偽値 · Spaceで切替",
-                        Kind::Raw => "構造化された値 · Enterで編集",
-                        Kind::Document => "全体編集で変更",
-                    },
-                    Style::default().fg(AMBER),
-                )));
-            }
             if !field.suggestions.is_empty() {
                 detail.push(Line::from(safe(field.suggestions)));
             }
