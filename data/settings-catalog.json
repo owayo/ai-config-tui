@@ -1,24 +1,26 @@
 {
   "schema_version": 1,
-  "verified_at": "2026-12-22",
+  "verified_at": "2026-12-24",
   "sources": {
     "claude-settings": "https://code.claude.com/docs/en/settings-reference.md",
     "claude-models": "https://code.claude.com/docs/en/model-config.md",
     "claude-output-styles": "https://code.claude.com/docs/en/output-styles.md",
+    "claude-sdk": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk/-/claude-agent-sdk-0.3.358.tgz",
     "codex-settings": "https://learn.chatgpt.com/docs/config-file/config-reference.md",
     "codex-schema": "https://learn.chatgpt.com/docs/config-schema.json",
     "codex-models": "https://learn.chatgpt.com/docs/models.md",
-    "codex-features": "https://raw.githubusercontent.com/openai/codex/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs",
-    "codex-feature-aliases": "https://raw.githubusercontent.com/openai/codex/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/legacy.rs"
+    "codex-features": "https://raw.githubusercontent.com/openai/codex/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs",
+    "codex-feature-aliases": "https://raw.githubusercontent.com/openai/codex/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/legacy.rs"
   },
   "source_sha256": {
-    "claude-settings": "4f566b6ea6aadef65e8801afcfb2e6127142118e22a155267bac472fe6607f17",
+    "claude-settings": "d514f0e6c59acbd585257dea7c2b809d0426f0922948b0db282b0356137bd0dd",
     "claude-models": "98edd75bbee36199df565ef3368bd9ff7a6fff6c1e658252e2d61026a74ee6c3",
     "claude-output-styles": "4bbebc2133dfb7fa3bdabbb917ccfa61d23b9ca0d157ab259690b00c785e1c80",
+    "claude-sdk": "9225dc5d70c085f74387293744311aef768bfc2864135832b9dba672921de782",
     "codex-settings": "6e8b5d16eb14126367ddc6d05fafe2f0fb847db126cdadc01a98919b19791856",
-    "codex-schema": "fa77604156502b1de892580f3f230ce0dcd93df59d8a1ab565549422fcd9447c",
+    "codex-schema": "e5ff90a8c1114935bd1d81ef0a1276d96b50a2238da56b1e3435a6c5484fe9da",
     "codex-models": "56d3b7ae1dac1e8545cc143a48ccb1422c38939953afd160f6adec44e0e81aab",
-    "codex-features": "97deda5c7b80a43a7026cada682eb694c9f68b034db95f885da8c875f7d64a2d",
+    "codex-features": "8871d1afecf3793215ad5e9e906411e63226bc31f271b575039ae0611b1e894f",
     "codex-feature-aliases": "5899d34d8335ccaa45d8f34d9ed3d54e80e7c518c02733ad54e8014e5a5dd52a"
   },
   "claude": [
@@ -659,9 +661,9 @@
       "scope": "User or managed",
       "source": "https://code.claude.com/docs/en/settings-reference#skipautopermissionprompt",
       "default": "未指定",
-      "read_only": null,
+      "read_only": "公式リファレンスで廃止済みとされている設定です。",
       "initial": "",
-      "retired": false,
+      "retired": true,
       "deprecated": false
     },
     {
@@ -2984,11 +2986,11 @@
     },
     {
       "key": "worktree",
-      "type_name": "object with baseRef, symlinkDirectories, sparsePaths, and bgIsolation",
+      "type_name": "object with baseRef, symlinkDirectories, sparsePaths, bgIsolation, and location",
       "kind": "raw",
       "choices": [],
       "custom": true,
-      "scope": "Any file",
+      "scope": "Any file, except location",
       "source": "https://code.claude.com/docs/en/settings-reference#worktree",
       "default": "未指定",
       "read_only": null,
@@ -4172,7 +4174,7 @@
       ],
       "custom": false,
       "scope": "Managed",
-      "source": "https://github.com/anthropics/claude-code/blob/v2.1.355/CHANGELOG.md#21340",
+      "source": "https://github.com/anthropics/claude-code/blob/v2.1.358/CHANGELOG.md#21340",
       "default": "未指定",
       "read_only": "管理者専用の設定です。ユーザーのsettings.jsonでは適用されません。",
       "initial": "",
@@ -4189,7 +4191,7 @@
       ],
       "custom": false,
       "scope": "Managed",
-      "source": "https://github.com/anthropics/claude-code/blob/v2.1.355/CHANGELOG.md#21345",
+      "source": "https://github.com/anthropics/claude-code/blob/v2.1.358/CHANGELOG.md#21345",
       "default": "未指定",
       "read_only": "管理者専用の設定です。ユーザーのsettings.jsonでは適用されません。",
       "initial": "",
@@ -4206,7 +4208,7 @@
       ],
       "custom": false,
       "scope": "Managed",
-      "source": "https://github.com/anthropics/claude-code/blob/v2.1.355/CHANGELOG.md#21345",
+      "source": "https://github.com/anthropics/claude-code/blob/v2.1.358/CHANGELOG.md#21345",
       "default": "未指定",
       "read_only": "管理者専用の設定です。ユーザーのsettings.jsonでは適用されません。",
       "initial": "",
@@ -4223,7 +4225,7 @@
       ],
       "custom": false,
       "scope": "Managed",
-      "source": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk/-/claude-agent-sdk-0.3.355.tgz",
+      "source": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk/-/claude-agent-sdk-0.3.358.tgz",
       "default": "未指定",
       "read_only": "管理者専用の設定です。ユーザーのsettings.jsonでは適用されません。",
       "initial": "",
@@ -4237,10 +4239,156 @@
       "choices": [],
       "custom": true,
       "scope": "Managed",
-      "source": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk/-/claude-agent-sdk-0.3.355.tgz",
+      "source": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk/-/claude-agent-sdk-0.3.358.tgz",
       "default": "未指定",
       "read_only": "管理者専用の設定です。ユーザーのsettings.jsonでは適用されません。",
       "initial": "",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "pluginRedirects",
+      "type_name": "object that maps an old plugin ID to its new plugin ID, each written as plugin@marketplace",
+      "kind": "raw",
+      "choices": [],
+      "custom": true,
+      "scope": "Managed",
+      "source": "https://github.com/anthropics/claude-code/blob/v2.1.358/CHANGELOG.md#21352",
+      "default": "未指定",
+      "read_only": "管理者専用の設定です。ユーザーのsettings.jsonでは適用されません。",
+      "initial": "{}",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "sandbox.limits",
+      "type_name": "string",
+      "kind": "string",
+      "choices": [
+        "all",
+        "network"
+      ],
+      "custom": false,
+      "scope": "Any file, with limits on project and local settings",
+      "source": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk/-/claude-agent-sdk-0.3.358.tgz",
+      "default": "\"all\"",
+      "read_only": null,
+      "initial": "",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "sandbox.filesystem.allow",
+      "type_name": "array of path strings, or objects with a path field",
+      "kind": "raw",
+      "choices": [],
+      "custom": true,
+      "scope": "Any file, with limits on project and local settings",
+      "source": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk/-/claude-agent-sdk-0.3.358.tgz",
+      "default": "未指定",
+      "read_only": null,
+      "initial": "[]",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "sandbox.filesystem.deny",
+      "type_name": "array of path strings, or objects with a path field and the optional access field",
+      "kind": "raw",
+      "choices": [],
+      "custom": true,
+      "scope": "Any file",
+      "source": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk/-/claude-agent-sdk-0.3.358.tgz",
+      "default": "未指定",
+      "read_only": null,
+      "initial": "[]",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "sandbox.network.covers",
+      "type_name": "string",
+      "kind": "string",
+      "choices": [
+        "commands",
+        "everything"
+      ],
+      "custom": false,
+      "scope": "Any file, with limits on project and local settings",
+      "source": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk/-/claude-agent-sdk-0.3.358.tgz",
+      "default": "\"commands\"",
+      "read_only": null,
+      "initial": "",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "sandbox.network.allow",
+      "type_name": "array of domain strings, or objects with a domain field and the optional access, path, and when fields",
+      "kind": "raw",
+      "choices": [],
+      "custom": true,
+      "scope": "Any file, with limits on project and local settings",
+      "source": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk/-/claude-agent-sdk-0.3.358.tgz",
+      "default": "未指定",
+      "read_only": null,
+      "initial": "[]",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "sandbox.network.ask",
+      "type_name": "array of domain strings, or objects with a domain field and the optional access, path, when, unless, reason, yesLasts, and yesCovers fields",
+      "kind": "raw",
+      "choices": [],
+      "custom": true,
+      "scope": "Any file",
+      "source": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk/-/claude-agent-sdk-0.3.358.tgz",
+      "default": "未指定",
+      "read_only": null,
+      "initial": "[]",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "sandbox.network.deny",
+      "type_name": "array of domain strings, or objects with a domain field and the optional access, path, when, unless, and reason fields",
+      "kind": "raw",
+      "choices": [],
+      "custom": true,
+      "scope": "Any file",
+      "source": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk/-/claude-agent-sdk-0.3.358.tgz",
+      "default": "未指定",
+      "read_only": null,
+      "initial": "[]",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "sandbox.network.trustGitOverSsh",
+      "type_name": "array of strings, each an exact host and port such as github.com:22",
+      "kind": "raw",
+      "choices": [],
+      "custom": true,
+      "scope": "Any file, with limits on project and local settings",
+      "source": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk/-/claude-agent-sdk-0.3.358.tgz",
+      "default": "未指定",
+      "read_only": null,
+      "initial": "[]",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "sandbox.network.allowLocalPorts",
+      "type_name": "array of TCP port numbers",
+      "kind": "raw",
+      "choices": [],
+      "custom": true,
+      "scope": "Any file, with limits on project and local settings",
+      "source": "https://github.com/anthropics/claude-code/blob/v2.1.358/CHANGELOG.md#21352",
+      "default": "未指定",
+      "read_only": null,
+      "initial": "[]",
       "retired": false,
       "deprecated": false
     },
@@ -4292,8 +4440,8 @@
       "alias_of": "strictKnownMarketplaces"
     },
     {
-      "retired": true,
-      "deprecated": false,
+      "retired": false,
+      "deprecated": true,
       "key": "subagentStatusLine",
       "type_name": "object with type set to \"command\" and a command string",
       "kind": "raw",
@@ -4302,10 +4450,10 @@
       "scope": "Any file",
       "source": "https://code.claude.com/docs/en/settings-reference#subagentstatusline",
       "default": "未指定",
-      "read_only": "公式資料で廃止とされている設定です。",
+      "read_only": null,
       "initial": "{}",
-      "status_reason": "Claude Code 2.1.323で削除されました。サブエージェントの行は常に既定の表示になり、このキーが残っていても設定ファイルは読み込まれます。",
-      "status_source": "https://github.com/anthropics/claude-code/blob/v2.1.355/CHANGELOG.md#21323"
+      "status_reason": "Claude Code 2.1.323で一度削除されましたが、2.1.326から再び動きます。今後の版で動かなくなる予定です。",
+      "status_source": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk/-/claude-agent-sdk-0.3.358.tgz"
     }
   ],
   "codex": [
@@ -6653,7 +6801,7 @@
       "retired": false,
       "deprecated": true,
       "status_reason": "Codexの機能フラグの一覧で、Deprecated（非推奨）とされています。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.goals",
@@ -6720,7 +6868,7 @@
       "retired": true,
       "deprecated": false,
       "status_reason": "Codexの機能フラグの一覧で、Removed（廃止）とされています。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.network_proxy",
@@ -6931,7 +7079,7 @@
       "retired": false,
       "deprecated": true,
       "status_reason": "features.web_search_requestの旧名です。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.web_search_cached",
@@ -6950,7 +7098,7 @@
       "retired": false,
       "deprecated": true,
       "status_reason": "Codexの機能フラグの一覧で、Deprecated（非推奨）とされています。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.web_search_request",
@@ -6969,7 +7117,7 @@
       "retired": false,
       "deprecated": true,
       "status_reason": "Codexの機能フラグの一覧で、Deprecated（非推奨）とされています。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.shell_tool",
@@ -9232,7 +9380,7 @@
       "source": "https://learn.chatgpt.com/docs/config-file/config-reference",
       "default": "",
       "read_only": null,
-      "initial": "",
+      "initial": "{}",
       "retired": false,
       "deprecated": false
     },
@@ -10460,11 +10608,13 @@
       "custom": false,
       "scope": "User config.toml",
       "source": "https://learn.chatgpt.com/docs/config-schema.json",
-      "default": "false",
-      "read_only": null,
+      "default": "",
+      "read_only": "公式資料で廃止とされている設定です。",
       "initial": "",
-      "retired": false,
-      "deprecated": false
+      "retired": true,
+      "deprecated": false,
+      "status_reason": "Codexの機能フラグの一覧で、Removed（廃止）とされています。",
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.api_key_cyber_access_programs",
@@ -10534,7 +10684,7 @@
       "retired": true,
       "deprecated": false,
       "status_reason": "Codexの機能フラグの一覧で、Removed（廃止）とされています。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.apply_patch_preserve_line_endings",
@@ -10553,7 +10703,7 @@
       "retired": true,
       "deprecated": false,
       "status_reason": "Codexの機能フラグの一覧で、Removed（廃止）とされています。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.apply_patch_streaming_events",
@@ -10606,7 +10756,7 @@
       "retired": true,
       "deprecated": false,
       "status_reason": "Codexの機能フラグの一覧で、Removed（廃止）とされています。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.apps_mcp_path_override.enabled",
@@ -11006,7 +11156,7 @@
       "retired": true,
       "deprecated": false,
       "status_reason": "Codexの機能フラグの一覧で、Removed（廃止）とされています。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.code_mode_host",
@@ -11076,7 +11226,7 @@
       "retired": true,
       "deprecated": false,
       "status_reason": "Codexの機能フラグの一覧で、Removed（廃止）とされています。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.code_mode_host_output_truncation",
@@ -11214,7 +11364,7 @@
       "retired": true,
       "deprecated": false,
       "status_reason": "Codexの機能フラグの一覧で、Removed（廃止）とされています。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.code_mode_tool_search",
@@ -11267,7 +11417,7 @@
       "retired": true,
       "deprecated": false,
       "status_reason": "Codexの機能フラグの一覧で、Removed（廃止）とされています。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.codex_hooks",
@@ -11286,7 +11436,7 @@
       "retired": false,
       "deprecated": true,
       "status_reason": "features.hooksの旧名です。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.collab",
@@ -11305,7 +11455,7 @@
       "retired": false,
       "deprecated": true,
       "status_reason": "features.multi_agentの旧名です。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.collaboration_modes",
@@ -11324,7 +11474,7 @@
       "retired": true,
       "deprecated": false,
       "status_reason": "Codexの機能フラグの一覧で、Removed（廃止）とされています。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.command_sessions_world_state",
@@ -11479,7 +11629,7 @@
       "retired": false,
       "deprecated": true,
       "status_reason": "features.appsの旧名です。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.content_item_kinds",
@@ -11784,7 +11934,7 @@
       "retired": true,
       "deprecated": false,
       "status_reason": "Codexの機能フラグの一覧で、Removed（廃止）とされています。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.defer_goal_tools",
@@ -11888,7 +12038,7 @@
       "retired": true,
       "deprecated": false,
       "status_reason": "Codexの機能フラグの一覧で、Removed（廃止）とされています。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.enable_experimental_windows_sandbox",
@@ -11907,7 +12057,7 @@
       "retired": true,
       "deprecated": false,
       "status_reason": "features.experimental_windows_sandboxの旧名です。移行先も廃止されています。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.enable_fanout",
@@ -11926,7 +12076,7 @@
       "retired": true,
       "deprecated": false,
       "status_reason": "Codexの機能フラグの一覧で、Removed（廃止）とされています。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.enable_mcp_apps",
@@ -12030,7 +12180,7 @@
       "retired": false,
       "deprecated": true,
       "status_reason": "features.unified_execの旧名です。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.experimental_windows_sandbox",
@@ -12049,7 +12199,7 @@
       "retired": true,
       "deprecated": false,
       "status_reason": "Codexの機能フラグの一覧で、Removed（廃止）とされています。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.external_agent_memory_import",
@@ -12085,7 +12235,7 @@
       "retired": true,
       "deprecated": false,
       "status_reason": "Codexの機能フラグの一覧で、Removed（廃止）とされています。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.file_backed_tool_audio",
@@ -12223,7 +12373,7 @@
       "retired": true,
       "deprecated": false,
       "status_reason": "Codexの機能フラグの一覧で、Removed（廃止）とされています。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.guardian_include_additional_context",
@@ -12259,7 +12409,7 @@
       "retired": true,
       "deprecated": false,
       "status_reason": "Codexの機能フラグの一覧で、Removed（廃止）とされています。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.guardian_native_multi_agent_history",
@@ -12834,7 +12984,7 @@
       "retired": true,
       "deprecated": false,
       "status_reason": "Codexの機能フラグの一覧で、Removed（廃止）とされています。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.guardianv2.transcript",
@@ -13197,6 +13347,48 @@
       "deprecated": false
     },
     {
+      "key": "features.guardianv3.shadow_variant_split",
+      "type_name": "object",
+      "kind": "raw",
+      "choices": [],
+      "custom": true,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "",
+      "read_only": null,
+      "initial": "{}",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "features.guardianv3.shadow_variant_split.dedicated_turn",
+      "type_name": "integer",
+      "kind": "raw",
+      "choices": [],
+      "custom": true,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "",
+      "read_only": null,
+      "initial": "",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "features.guardianv3.shadow_variant_split.persistent",
+      "type_name": "integer",
+      "kind": "raw",
+      "choices": [],
+      "custom": true,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "",
+      "read_only": null,
+      "initial": "",
+      "retired": false,
+      "deprecated": false
+    },
+    {
       "key": "features.hide_model_catalog_in_context",
       "type_name": "boolean",
       "kind": "bool",
@@ -13247,7 +13439,7 @@
       "retired": true,
       "deprecated": false,
       "status_reason": "Codexの機能フラグの一覧で、Removed（廃止）とされています。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.image_generation",
@@ -13317,7 +13509,7 @@
       "retired": false,
       "deprecated": true,
       "status_reason": "features.image_generationの旧名です。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.in_app_browser",
@@ -13432,7 +13624,7 @@
       "custom": false,
       "scope": "User config.toml",
       "source": "https://learn.chatgpt.com/docs/config-schema.json",
-      "default": "false",
+      "default": "true",
       "read_only": null,
       "initial": "",
       "retired": false,
@@ -13457,23 +13649,6 @@
     },
     {
       "key": "features.incremental_tools_legacy",
-      "type_name": "boolean",
-      "kind": "bool",
-      "choices": [
-        true,
-        false
-      ],
-      "custom": false,
-      "scope": "User config.toml",
-      "source": "https://learn.chatgpt.com/docs/config-schema.json",
-      "default": "true",
-      "read_only": null,
-      "initial": "",
-      "retired": false,
-      "deprecated": false
-    },
-    {
-      "key": "features.incremental_tools_legacy_gcp",
       "type_name": "boolean",
       "kind": "bool",
       "choices": [
@@ -13540,7 +13715,7 @@
       "retired": true,
       "deprecated": false,
       "status_reason": "Codexの機能フラグの一覧で、Removed（廃止）とされています。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.js_repl",
@@ -13559,7 +13734,7 @@
       "retired": true,
       "deprecated": false,
       "status_reason": "Codexの機能フラグの一覧で、Removed（廃止）とされています。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.js_repl_tools_only",
@@ -13578,7 +13753,7 @@
       "retired": true,
       "deprecated": false,
       "status_reason": "Codexの機能フラグの一覧で、Removed（廃止）とされています。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.local_thread_store_compression",
@@ -13614,7 +13789,7 @@
       "retired": true,
       "deprecated": false,
       "status_reason": "Codexの機能フラグの一覧で、Removed（廃止）とされています。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.login_shell_package_path",
@@ -13662,6 +13837,23 @@
       "scope": "User config.toml",
       "source": "https://learn.chatgpt.com/docs/config-schema.json",
       "default": "true",
+      "read_only": null,
+      "initial": "",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "features.mcp_direct_call_mixed_output",
+      "type_name": "boolean",
+      "kind": "bool",
+      "choices": [
+        true,
+        false
+      ],
+      "custom": false,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "false",
       "read_only": null,
       "initial": "",
       "retired": false,
@@ -13752,7 +13944,7 @@
       "retired": false,
       "deprecated": true,
       "status_reason": "features.memoriesの旧名です。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.mentions_v2",
@@ -13822,7 +14014,7 @@
       "retired": true,
       "deprecated": false,
       "status_reason": "Codexの機能フラグの一覧で、Removed（廃止）とされています。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.multi_agent_v2",
@@ -14690,7 +14882,7 @@
       "retired": true,
       "deprecated": false,
       "status_reason": "Codexの機能フラグの一覧で、Removed（廃止）とされています。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.plugin_hooks",
@@ -14709,7 +14901,7 @@
       "retired": true,
       "deprecated": false,
       "status_reason": "Codexの機能フラグの一覧で、Removed（廃止）とされています。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.plugin_sharing",
@@ -14830,7 +15022,7 @@
       "retired": true,
       "deprecated": false,
       "status_reason": "Codexの機能フラグの一覧で、Removed（廃止）とされています。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.realtime_frames_local",
@@ -14900,7 +15092,7 @@
       "retired": true,
       "deprecated": false,
       "status_reason": "Codexの機能フラグの一覧で、Removed（廃止）とされています。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.remote_control",
@@ -14919,7 +15111,7 @@
       "retired": true,
       "deprecated": false,
       "status_reason": "Codexの機能フラグの一覧で、Removed（廃止）とされています。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.remote_models",
@@ -14938,7 +15130,7 @@
       "retired": true,
       "deprecated": false,
       "status_reason": "Codexの機能フラグの一覧で、Removed（廃止）とされています。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.request_permissions",
@@ -14957,7 +15149,7 @@
       "retired": false,
       "deprecated": true,
       "status_reason": "features.exec_permission_approvalsの旧名です。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.request_permissions_tool",
@@ -14993,7 +15185,7 @@
       "retired": true,
       "deprecated": false,
       "status_reason": "Codexの機能フラグの一覧で、Removed（廃止）とされています。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.resize_all_images",
@@ -15012,7 +15204,7 @@
       "retired": true,
       "deprecated": false,
       "status_reason": "Codexの機能フラグの一覧で、Removed（廃止）とされています。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.respect_system_proxy",
@@ -15048,7 +15240,7 @@
       "retired": true,
       "deprecated": false,
       "status_reason": "Codexの機能フラグの一覧で、Removed（廃止）とされています。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.responses_websockets_v2",
@@ -15067,7 +15259,7 @@
       "retired": true,
       "deprecated": false,
       "status_reason": "Codexの機能フラグの一覧で、Removed（廃止）とされています。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.restored_history_prewarm",
@@ -15203,6 +15395,23 @@
       "deprecated": false
     },
     {
+      "key": "features.rollout_image_blobs",
+      "type_name": "boolean",
+      "kind": "bool",
+      "choices": [
+        true,
+        false
+      ],
+      "custom": false,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "false",
+      "read_only": null,
+      "initial": "",
+      "retired": false,
+      "deprecated": false
+    },
+    {
       "key": "features.runtime_agent_instances",
       "type_name": "boolean | object",
       "kind": "raw",
@@ -15304,7 +15513,7 @@
       "retired": true,
       "deprecated": false,
       "status_reason": "Codexの機能フラグの一覧で、Removed（廃止）とされています。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.secret_auth_storage",
@@ -15340,7 +15549,7 @@
       "retired": true,
       "deprecated": false,
       "status_reason": "Codexの機能フラグの一覧で、Removed（廃止）とされています。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.send_message_to_user_async",
@@ -15444,7 +15653,7 @@
       "retired": true,
       "deprecated": false,
       "status_reason": "Codexの機能フラグの一覧で、Removed（廃止）とされています。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.simplified_selection_hints",
@@ -15497,7 +15706,7 @@
       "retired": true,
       "deprecated": false,
       "status_reason": "Codexの機能フラグの一覧で、Removed（廃止）とされています。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.skill_search",
@@ -15516,7 +15725,7 @@
       "retired": true,
       "deprecated": false,
       "status_reason": "Codexの機能フラグの一覧で、Removed（廃止）とされています。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.skip_host_skill_discovery",
@@ -15603,7 +15812,7 @@
       "retired": true,
       "deprecated": false,
       "status_reason": "Codexの機能フラグの一覧で、Removed（廃止）とされています。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.stable_environment_tools",
@@ -15622,7 +15831,7 @@
       "retired": true,
       "deprecated": false,
       "status_reason": "Codexの機能フラグの一覧で、Removed（廃止）とされています。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.standalone_web_search",
@@ -15652,7 +15861,7 @@
       "custom": false,
       "scope": "User config.toml",
       "source": "https://learn.chatgpt.com/docs/config-schema.json",
-      "default": "false",
+      "default": "",
       "read_only": null,
       "initial": "",
       "retired": false,
@@ -15675,7 +15884,7 @@
       "retired": true,
       "deprecated": false,
       "status_reason": "Codexの機能フラグの一覧で、Removed（廃止）とされています。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.step_model_switching",
@@ -15779,7 +15988,7 @@
       "retired": false,
       "deprecated": true,
       "status_reason": "features.chronicleの旧名です。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.terminal_resize_reflow",
@@ -15798,7 +16007,7 @@
       "retired": true,
       "deprecated": false,
       "status_reason": "Codexの機能フラグの一覧で、Removed（廃止）とされています。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.terminal_visualization_instructions",
@@ -16037,7 +16246,7 @@
       "retired": true,
       "deprecated": false,
       "status_reason": "Codexの機能フラグの一覧で、Removed（廃止）とされています。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.tool_search_always_defer_mcp_tools",
@@ -16056,7 +16265,7 @@
       "retired": true,
       "deprecated": false,
       "status_reason": "Codexの機能フラグの一覧で、Removed（廃止）とされています。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.tool_suggest",
@@ -16092,7 +16301,7 @@
       "retired": true,
       "deprecated": false,
       "status_reason": "Codexの機能フラグの一覧で、Removed（廃止）とされています。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.tui_app_server",
@@ -16111,7 +16320,7 @@
       "retired": true,
       "deprecated": false,
       "status_reason": "Codexの機能フラグの一覧で、Removed（廃止）とされています。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.tui_dots",
@@ -16198,7 +16407,7 @@
       "retired": true,
       "deprecated": false,
       "status_reason": "Codexの機能フラグの一覧で、Removed（廃止）とされています。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.unbounded_connection_retries",
@@ -16234,7 +16443,7 @@
       "retired": true,
       "deprecated": false,
       "status_reason": "Codexの機能フラグの一覧で、Removed（廃止）とされています。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.unified_exec_tty",
@@ -16270,7 +16479,7 @@
       "retired": true,
       "deprecated": false,
       "status_reason": "Codexの機能フラグの一覧で、Removed（廃止）とされています。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.unified_image_budget",
@@ -16340,7 +16549,7 @@
       "retired": false,
       "deprecated": true,
       "status_reason": "Codexの機能フラグの一覧で、Deprecated（非推奨）とされています。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.use_linux_sandbox_bwrap",
@@ -16359,7 +16568,7 @@
       "retired": true,
       "deprecated": false,
       "status_reason": "Codexの機能フラグの一覧で、Removed（廃止）とされています。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.use_xaa",
@@ -16480,7 +16689,7 @@
       "retired": true,
       "deprecated": false,
       "status_reason": "Codexの機能フラグの一覧で、Removed（廃止）とされています。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.worktrees",
@@ -16499,7 +16708,7 @@
       "retired": true,
       "deprecated": false,
       "status_reason": "Codexの機能フラグの一覧で、Removed（廃止）とされています。",
-      "status_source": "https://github.com/openai/codex/blob/def35dcf1e9d26e96d542cbe87d9db15d088cb6b/codex-rs/features/src/lib.rs"
+      "status_source": "https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs"
     },
     {
       "key": "features.write_stdin_approval",
@@ -21355,6 +21564,20 @@
       "deprecated": false
     },
     {
+      "key": "otel.resource_attributes",
+      "type_name": "object",
+      "kind": "raw",
+      "choices": [],
+      "custom": true,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "",
+      "read_only": null,
+      "initial": "{}",
+      "retired": false,
+      "deprecated": false
+    },
+    {
       "key": "otel.tool_result",
       "type_name": "object",
       "kind": "raw",
@@ -21592,6 +21815,726 @@
       "default": "null",
       "read_only": null,
       "initial": "{}",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "permissions.<name>.credentials",
+      "type_name": "object",
+      "kind": "raw",
+      "choices": [],
+      "custom": true,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "",
+      "read_only": null,
+      "initial": "{}",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "permissions.<name>.credentials.files",
+      "type_name": "array",
+      "kind": "raw",
+      "choices": [],
+      "custom": true,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "",
+      "read_only": null,
+      "initial": "[]",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "permissions.<name>.credentials.files.<index>.extract",
+      "type_name": "string",
+      "kind": "string",
+      "choices": [],
+      "custom": true,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "",
+      "read_only": null,
+      "initial": "",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "permissions.<name>.credentials.files.<index>.path",
+      "type_name": "string",
+      "kind": "string",
+      "choices": [],
+      "custom": true,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "",
+      "read_only": null,
+      "initial": "",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "permissions.<name>.credentials.files.<index>.url_prefixes",
+      "type_name": "array",
+      "kind": "raw",
+      "choices": [],
+      "custom": true,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "",
+      "read_only": null,
+      "initial": "[]",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "permissions.<name>.credentials.mask_files",
+      "type_name": "boolean",
+      "kind": "bool",
+      "choices": [
+        true,
+        false
+      ],
+      "custom": false,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "",
+      "read_only": null,
+      "initial": "",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "permissions.<name>.network",
+      "type_name": "object",
+      "kind": "raw",
+      "choices": [],
+      "custom": true,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "",
+      "read_only": null,
+      "initial": "{}",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "permissions.<name>.network.mitm",
+      "type_name": "object",
+      "kind": "raw",
+      "choices": [],
+      "custom": true,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "",
+      "read_only": null,
+      "initial": "{}",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "permissions.<name>.network.mitm.actions",
+      "type_name": "object",
+      "kind": "raw",
+      "choices": [],
+      "custom": true,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "",
+      "read_only": null,
+      "initial": "{}",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "permissions.<name>.network.mitm.actions.<name>.aws_sigv4",
+      "type_name": "object",
+      "kind": "raw",
+      "choices": [],
+      "custom": true,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "null",
+      "read_only": null,
+      "initial": "{}",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "permissions.<name>.network.mitm.actions.<name>.aws_sigv4.access_key_id",
+      "type_name": "object",
+      "kind": "raw",
+      "choices": [],
+      "custom": true,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "",
+      "read_only": null,
+      "initial": "{}",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "permissions.<name>.network.mitm.actions.<name>.aws_sigv4.access_key_id.env_var",
+      "type_name": "string",
+      "kind": "string",
+      "choices": [],
+      "custom": true,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "",
+      "read_only": null,
+      "initial": "",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "permissions.<name>.network.mitm.actions.<name>.aws_sigv4.access_key_id.file",
+      "type_name": "string",
+      "kind": "string",
+      "choices": [],
+      "custom": true,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "",
+      "read_only": null,
+      "initial": "",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "permissions.<name>.network.mitm.actions.<name>.aws_sigv4.max_body_bytes",
+      "type_name": "integer",
+      "kind": "raw",
+      "choices": [],
+      "custom": true,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "8388608",
+      "read_only": null,
+      "initial": "",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "permissions.<name>.network.mitm.actions.<name>.aws_sigv4.placeholder_access_key_id",
+      "type_name": "string",
+      "kind": "string",
+      "choices": [],
+      "custom": true,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "",
+      "read_only": null,
+      "initial": "",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "permissions.<name>.network.mitm.actions.<name>.aws_sigv4.port",
+      "type_name": "integer",
+      "kind": "raw",
+      "choices": [],
+      "custom": true,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "443",
+      "read_only": null,
+      "initial": "",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "permissions.<name>.network.mitm.actions.<name>.aws_sigv4.region",
+      "type_name": "string",
+      "kind": "string",
+      "choices": [],
+      "custom": true,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "",
+      "read_only": null,
+      "initial": "",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "permissions.<name>.network.mitm.actions.<name>.aws_sigv4.secret_access_key",
+      "type_name": "object",
+      "kind": "raw",
+      "choices": [],
+      "custom": true,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "",
+      "read_only": null,
+      "initial": "{}",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "permissions.<name>.network.mitm.actions.<name>.aws_sigv4.secret_access_key.env_var",
+      "type_name": "string",
+      "kind": "string",
+      "choices": [],
+      "custom": true,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "",
+      "read_only": null,
+      "initial": "",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "permissions.<name>.network.mitm.actions.<name>.aws_sigv4.secret_access_key.file",
+      "type_name": "string",
+      "kind": "string",
+      "choices": [],
+      "custom": true,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "",
+      "read_only": null,
+      "initial": "",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "permissions.<name>.network.mitm.actions.<name>.aws_sigv4.service",
+      "type_name": "string",
+      "kind": "string",
+      "choices": [],
+      "custom": true,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "",
+      "read_only": null,
+      "initial": "",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "permissions.<name>.network.mitm.actions.<name>.aws_sigv4.session_token",
+      "type_name": "object",
+      "kind": "raw",
+      "choices": [],
+      "custom": true,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "",
+      "read_only": null,
+      "initial": "{}",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "permissions.<name>.network.mitm.actions.<name>.aws_sigv4.session_token.env_var",
+      "type_name": "string",
+      "kind": "string",
+      "choices": [],
+      "custom": true,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "",
+      "read_only": null,
+      "initial": "",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "permissions.<name>.network.mitm.actions.<name>.aws_sigv4.session_token.file",
+      "type_name": "string",
+      "kind": "string",
+      "choices": [],
+      "custom": true,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "",
+      "read_only": null,
+      "initial": "",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "permissions.<name>.network.mitm.actions.<name>.body_secret_substitution",
+      "type_name": "object",
+      "kind": "raw",
+      "choices": [],
+      "custom": true,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "null",
+      "read_only": null,
+      "initial": "{}",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "permissions.<name>.network.mitm.actions.<name>.body_secret_substitution.max_body_bytes",
+      "type_name": "integer",
+      "kind": "raw",
+      "choices": [],
+      "custom": true,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "8388608",
+      "read_only": null,
+      "initial": "",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "permissions.<name>.network.mitm.actions.<name>.body_secret_substitution.port",
+      "type_name": "integer",
+      "kind": "raw",
+      "choices": [],
+      "custom": true,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "443",
+      "read_only": null,
+      "initial": "",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "permissions.<name>.network.mitm.actions.<name>.body_secret_substitution.replacements",
+      "type_name": "array",
+      "kind": "raw",
+      "choices": [],
+      "custom": true,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "",
+      "read_only": null,
+      "initial": "[]",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "permissions.<name>.network.mitm.actions.<name>.body_secret_substitution.replacements.<index>.placeholder",
+      "type_name": "string",
+      "kind": "string",
+      "choices": [],
+      "custom": true,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "",
+      "read_only": null,
+      "initial": "",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "permissions.<name>.network.mitm.actions.<name>.body_secret_substitution.replacements.<index>.secret",
+      "type_name": "object",
+      "kind": "raw",
+      "choices": [],
+      "custom": true,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "",
+      "read_only": null,
+      "initial": "{}",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "permissions.<name>.network.mitm.actions.<name>.body_secret_substitution.replacements.<index>.secret.env_var",
+      "type_name": "string",
+      "kind": "string",
+      "choices": [],
+      "custom": true,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "",
+      "read_only": null,
+      "initial": "",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "permissions.<name>.network.mitm.actions.<name>.body_secret_substitution.replacements.<index>.secret.file",
+      "type_name": "string",
+      "kind": "string",
+      "choices": [],
+      "custom": true,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "",
+      "read_only": null,
+      "initial": "",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "permissions.<name>.network.mitm.actions.<name>.inject_request_headers",
+      "type_name": "array",
+      "kind": "raw",
+      "choices": [],
+      "custom": true,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "[]",
+      "read_only": null,
+      "initial": "[]",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "permissions.<name>.network.mitm.actions.<name>.inject_request_headers.<index>.name",
+      "type_name": "string",
+      "kind": "string",
+      "choices": [],
+      "custom": true,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "\"\"",
+      "read_only": null,
+      "initial": "",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "permissions.<name>.network.mitm.actions.<name>.inject_request_headers.<index>.placeholder",
+      "type_name": "string",
+      "kind": "string",
+      "choices": [],
+      "custom": true,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "null",
+      "read_only": null,
+      "initial": "",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "permissions.<name>.network.mitm.actions.<name>.inject_request_headers.<index>.prefix",
+      "type_name": "string",
+      "kind": "string",
+      "choices": [],
+      "custom": true,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "null",
+      "read_only": null,
+      "initial": "",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "permissions.<name>.network.mitm.actions.<name>.inject_request_headers.<index>.secret_env_var",
+      "type_name": "string",
+      "kind": "string",
+      "choices": [],
+      "custom": true,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "null",
+      "read_only": null,
+      "initial": "",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "permissions.<name>.network.mitm.actions.<name>.inject_request_headers.<index>.secret_file",
+      "type_name": "string",
+      "kind": "string",
+      "choices": [],
+      "custom": true,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "null",
+      "read_only": null,
+      "initial": "",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "permissions.<name>.network.mitm.actions.<name>.strip_request_headers",
+      "type_name": "array",
+      "kind": "raw",
+      "choices": [],
+      "custom": true,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "[]",
+      "read_only": null,
+      "initial": "[]",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "permissions.<name>.network.mitm.hooks",
+      "type_name": "object",
+      "kind": "raw",
+      "choices": [],
+      "custom": true,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "",
+      "read_only": null,
+      "initial": "{}",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "permissions.<name>.network.mitm.hooks.<name>.action",
+      "type_name": "array",
+      "kind": "raw",
+      "choices": [],
+      "custom": true,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "",
+      "read_only": null,
+      "initial": "[]",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "permissions.<name>.network.mitm.hooks.<name>.body",
+      "type_name": "any",
+      "kind": "raw",
+      "choices": [],
+      "custom": true,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "",
+      "read_only": null,
+      "initial": "",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "permissions.<name>.network.mitm.hooks.<name>.headers",
+      "type_name": "object",
+      "kind": "raw",
+      "choices": [],
+      "custom": true,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "{}",
+      "read_only": null,
+      "initial": "{}",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "permissions.<name>.network.mitm.hooks.<name>.host",
+      "type_name": "string",
+      "kind": "string",
+      "choices": [],
+      "custom": true,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "",
+      "read_only": null,
+      "initial": "",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "permissions.<name>.network.mitm.hooks.<name>.methods",
+      "type_name": "array",
+      "kind": "raw",
+      "choices": [],
+      "custom": true,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "",
+      "read_only": null,
+      "initial": "[]",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "permissions.<name>.network.mitm.hooks.<name>.path_prefixes",
+      "type_name": "array",
+      "kind": "raw",
+      "choices": [],
+      "custom": true,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "",
+      "read_only": null,
+      "initial": "[]",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "permissions.<name>.network.mitm.hooks.<name>.ports",
+      "type_name": "array",
+      "kind": "raw",
+      "choices": [],
+      "custom": true,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "[]",
+      "read_only": null,
+      "initial": "[]",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "permissions.<name>.network.mitm.hooks.<name>.query",
+      "type_name": "object",
+      "kind": "raw",
+      "choices": [],
+      "custom": true,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "{}",
+      "read_only": null,
+      "initial": "{}",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "permissions.<name>.network.mitm.hooks.<name>.schemes",
+      "type_name": "array",
+      "kind": "raw",
+      "choices": [],
+      "custom": true,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "[]",
+      "read_only": null,
+      "initial": "[]",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "permissions.<name>.network.mitm.version",
+      "type_name": "integer",
+      "kind": "raw",
+      "choices": [],
+      "custom": true,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "",
+      "read_only": null,
+      "initial": "",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "permissions.<name>.network.transparent_tcp",
+      "type_name": "boolean",
+      "kind": "bool",
+      "choices": [
+        true,
+        false
+      ],
+      "custom": false,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "",
+      "read_only": null,
+      "initial": "",
       "retired": false,
       "deprecated": false
     },
@@ -22348,6 +23291,37 @@
       "scope": "User config.toml",
       "source": "https://learn.chatgpt.com/docs/config-schema.json",
       "default": "true",
+      "read_only": null,
+      "initial": "",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "tools.image_generation",
+      "type_name": "object",
+      "kind": "raw",
+      "choices": [],
+      "custom": true,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "",
+      "read_only": null,
+      "initial": "{}",
+      "retired": false,
+      "deprecated": false
+    },
+    {
+      "key": "tools.image_generation.storage",
+      "type_name": "string",
+      "kind": "string",
+      "choices": [
+        "codex_home",
+        "workspace"
+      ],
+      "custom": false,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "\"codex_home\"",
       "read_only": null,
       "initial": "",
       "retired": false,
@@ -25942,6 +26916,25 @@
       "initial": "",
       "status_reason": "Codex 0.173.0で削除された機能フラグです。指定しても無視され、起動時に未認識の設定として警告が出ます。--strict-configを付けるとエラーになります。",
       "status_source": "https://github.com/openai/codex/pull/62808"
+    },
+    {
+      "retired": true,
+      "deprecated": false,
+      "key": "features.incremental_tools_legacy_gcp",
+      "type_name": "boolean",
+      "kind": "bool",
+      "choices": [
+        true,
+        false
+      ],
+      "custom": false,
+      "scope": "User config.toml",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "default": "true",
+      "read_only": "公式資料で廃止とされている設定です。",
+      "initial": "",
+      "status_reason": "Codex 0.180.0で削除された機能フラグです。指定しても無視され、起動時に未認識の設定として警告が出ます。--strict-configを付けるとエラーになります。GCPのツール定義の追加送信も、features.incremental_toolsで切り替えます。",
+      "status_source": "https://github.com/openai/codex/pull/68714"
     },
     {
       "retired": true,

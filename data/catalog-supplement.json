@@ -1,23 +1,23 @@
 {
-  "description": "公式の設定リファレンスの見出しの外 (同じページの本文や関連ページ、公開版の更新履歴・SDKの型定義) で確かめた設定。scripts/update_catalog.py がカタログに加える。aliases は正規のキーの別名で、型・候補・適用範囲を正規のキーから引き継ぎ、アプリはファイルにあるときだけ表示する。settings は見出しのない設定の定義で、型は設定リファレンスと同じ書き方で書く。choices は固定の文字列候補。資料の見出しに載ったら、ここから外す。点検のたびに見直す。",
+  "description": "公式の設定リファレンスの見出しの外 (同じページの本文や関連ページ、公開版の更新履歴・SDKの型定義) で確かめた設定。scripts/update_catalog.py がカタログに加える。aliases は正規のキーの別名で、型・候補・適用範囲を正規のキーから引き継ぎ、アプリはファイルにあるときだけ表示する。settings は見出しのない設定の定義で、型は設定リファレンスと同じ書き方で書く。choices は固定の文字列候補、default は資料に書かれた既定値。資料の見出しに載ったら、ここから外す。excluded は公式SDKの型定義にあるが一覧に載せないキーと、その理由。点検のたびに見直す。",
   "claude": {
     "aliases": {
       "permissions.disableAutoMode": {
         "alias_of": "disableAutoMode",
         "source": "https://code.claude.com/docs/en/settings-reference#disableautomode",
-        "verified_in": "2.1.355"
+        "verified_in": "2.1.358"
       },
       "additionalMarketplaces": {
         "alias_of": "extraKnownMarketplaces",
         "source": "https://code.claude.com/docs/en/settings-reference#marketplace-key-aliases",
         "effective_since": "2.1.232",
-        "verified_in": "2.1.355"
+        "verified_in": "2.1.358"
       },
       "allowedMarketplaces": {
         "alias_of": "strictKnownMarketplaces",
         "source": "https://code.claude.com/docs/en/settings-reference#marketplace-key-aliases",
         "effective_since": "2.1.232",
-        "verified_in": "2.1.355"
+        "verified_in": "2.1.358"
       }
     },
     "settings": {
@@ -25,7 +25,7 @@
         "type_name": "Boolean. Use the JSON Boolean true.",
         "scope": "Managed",
         "source": "https://code.claude.com/docs/en/desktop#managed-settings",
-        "verified_in": "2.1.355"
+        "verified_in": "2.1.358"
       },
       "lockedEffortLevel": {
         "type_name": "string",
@@ -36,35 +36,161 @@
           "high",
           "xhigh"
         ],
-        "source": "https://github.com/anthropics/claude-code/blob/v2.1.355/CHANGELOG.md#21340",
+        "source": "https://github.com/anthropics/claude-code/blob/v2.1.358/CHANGELOG.md#21340",
         "effective_since": "2.1.340",
-        "verified_in": "2.1.355"
+        "verified_in": "2.1.358"
       },
       "permissions.webFetchAllowRulesSkipAsk": {
         "type_name": "Boolean",
         "scope": "Managed",
-        "source": "https://github.com/anthropics/claude-code/blob/v2.1.355/CHANGELOG.md#21345",
+        "source": "https://github.com/anthropics/claude-code/blob/v2.1.358/CHANGELOG.md#21345",
         "effective_since": "2.1.345",
-        "verified_in": "2.1.355"
+        "verified_in": "2.1.358"
       },
       "sandbox.allowManagedExcludedCommandsOnly": {
         "type_name": "Boolean",
         "scope": "Managed",
-        "source": "https://github.com/anthropics/claude-code/blob/v2.1.355/CHANGELOG.md#21345",
+        "source": "https://github.com/anthropics/claude-code/blob/v2.1.358/CHANGELOG.md#21345",
         "effective_since": "2.1.345",
-        "verified_in": "2.1.355"
+        "verified_in": "2.1.358"
       },
       "disableReplyCheck": {
         "type_name": "Boolean",
         "scope": "Managed",
-        "source": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk/-/claude-agent-sdk-0.3.355.tgz",
-        "verified_in": "2.1.355"
+        "source": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk/-/claude-agent-sdk-0.3.358.tgz",
+        "verified_in": "2.1.358"
       },
       "downloadsMirrorUrl": {
         "type_name": "string",
         "scope": "Managed",
-        "source": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk/-/claude-agent-sdk-0.3.355.tgz",
-        "verified_in": "2.1.355"
+        "source": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk/-/claude-agent-sdk-0.3.358.tgz",
+        "verified_in": "2.1.358"
+      },
+      "pluginRedirects": {
+        "type_name": "object that maps an old plugin ID to its new plugin ID, each written as plugin@marketplace",
+        "scope": "Managed",
+        "source": "https://github.com/anthropics/claude-code/blob/v2.1.358/CHANGELOG.md#21352",
+        "effective_since": "2.1.352",
+        "verified_in": "2.1.358"
+      },
+      "sandbox.limits": {
+        "type_name": "string",
+        "scope": "Any file, with limits on project and local settings",
+        "choices": [
+          "all",
+          "network"
+        ],
+        "default": "\"all\"",
+        "source": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk/-/claude-agent-sdk-0.3.358.tgz",
+        "effective_since": "2.1.353",
+        "verified_in": "2.1.358"
+      },
+      "sandbox.filesystem.allow": {
+        "type_name": "array of path strings, or objects with a path field",
+        "scope": "Any file, with limits on project and local settings",
+        "source": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk/-/claude-agent-sdk-0.3.358.tgz",
+        "effective_since": "2.1.353",
+        "verified_in": "2.1.358"
+      },
+      "sandbox.filesystem.deny": {
+        "type_name": "array of path strings, or objects with a path field and the optional access field",
+        "scope": "Any file",
+        "source": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk/-/claude-agent-sdk-0.3.358.tgz",
+        "effective_since": "2.1.353",
+        "verified_in": "2.1.358"
+      },
+      "sandbox.network.covers": {
+        "type_name": "string",
+        "scope": "Any file, with limits on project and local settings",
+        "choices": [
+          "commands",
+          "everything"
+        ],
+        "default": "\"commands\"",
+        "source": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk/-/claude-agent-sdk-0.3.358.tgz",
+        "effective_since": "2.1.353",
+        "verified_in": "2.1.358"
+      },
+      "sandbox.network.allow": {
+        "type_name": "array of domain strings, or objects with a domain field and the optional access, path, and when fields",
+        "scope": "Any file, with limits on project and local settings",
+        "source": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk/-/claude-agent-sdk-0.3.358.tgz",
+        "effective_since": "2.1.353",
+        "verified_in": "2.1.358"
+      },
+      "sandbox.network.ask": {
+        "type_name": "array of domain strings, or objects with a domain field and the optional access, path, when, unless, reason, yesLasts, and yesCovers fields",
+        "scope": "Any file",
+        "source": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk/-/claude-agent-sdk-0.3.358.tgz",
+        "effective_since": "2.1.353",
+        "verified_in": "2.1.358"
+      },
+      "sandbox.network.deny": {
+        "type_name": "array of domain strings, or objects with a domain field and the optional access, path, when, unless, and reason fields",
+        "scope": "Any file",
+        "source": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk/-/claude-agent-sdk-0.3.358.tgz",
+        "effective_since": "2.1.353",
+        "verified_in": "2.1.358"
+      },
+      "sandbox.network.trustGitOverSsh": {
+        "type_name": "array of strings, each an exact host and port such as github.com:22",
+        "scope": "Any file, with limits on project and local settings",
+        "source": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk/-/claude-agent-sdk-0.3.358.tgz",
+        "effective_since": "2.1.352",
+        "verified_in": "2.1.358"
+      },
+      "sandbox.network.allowLocalPorts": {
+        "type_name": "array of TCP port numbers",
+        "scope": "Any file, with limits on project and local settings",
+        "source": "https://github.com/anthropics/claude-code/blob/v2.1.358/CHANGELOG.md#21352",
+        "effective_since": "2.1.352",
+        "verified_in": "2.1.358"
+      }
+    },
+    "excluded": {
+      "\"$schema\"": {
+        "reason": "エディターが使うJSON Schemaへの参照で、Claude Codeの動作を変える設定ではない。",
+        "verified_in": "2.1.358"
+      },
+      "permissions.blockReadsExemptPaths": {
+        "reason": "Claude Codeを起動するプログラム専用。--settingsと起動元が送る設定だけから読まれ、利用者・プロジェクト・ローカル・管理者の設定では無視される。",
+        "verified_in": "2.1.358"
+      },
+      "permissions.workingDirectoriesAsGiven": {
+        "reason": "Claude Codeを起動するプログラム専用。--settingsと起動元が送る設定だけから読まれ、利用者・プロジェクト・ローカル・管理者の設定では無視される。",
+        "verified_in": "2.1.358"
+      },
+      "permissions.workingDirectoriesExclude": {
+        "reason": "Claude Codeを起動するプログラム専用。--settingsと起動元が送る設定だけから読まれ、利用者・プロジェクト・ローカル・管理者の設定では無視される。",
+        "verified_in": "2.1.358"
+      },
+      "proxyAuthHelper": {
+        "reason": "型定義で早期提供 (EAP) とされている。設定リファレンスは管理者設定の合成の表に名前を挙げるだけで、利用者の設定で効くかを確かめられない。",
+        "verified_in": "2.1.358"
+      },
+      "autoDreamEnabled": {
+        "reason": "型定義に短い説明があるだけで、どのファイルで効くかを公式資料で確かめられない。",
+        "verified_in": "2.1.358"
+      },
+      "autoUploadSessions": {
+        "reason": "型定義に短い説明があるだけで、どのファイルで効くかを公式資料で確かめられない。",
+        "verified_in": "2.1.358"
+      },
+      "daemonColdStart": {
+        "reason": "型定義に短い説明があるだけで、どのファイルで効くかを公式資料で確かめられない。",
+        "verified_in": "2.1.358"
+      },
+      "defaultView": {
+        "reason": "型定義に短い説明があるだけで、どのファイルで効くかを公式資料で確かめられない。",
+        "verified_in": "2.1.358"
+      },
+      "showMessageTimestamps": {
+        "reason": "型定義に短い説明があるだけで、どのファイルで効くかを公式資料で確かめられない。",
+        "verified_in": "2.1.358"
+      },
+      "todoFeatureEnabled": {
+        "reason": "更新履歴の2.0.8はsettings.jsonで指定すると案内しているが、現行の資料に記載がなく、いまの作業一覧に効くかを確かめられない。",
+        "verified_in": "2.1.358"
       }
     }
   },

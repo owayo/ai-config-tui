@@ -163,15 +163,17 @@ ai-config-tui profile remove Work
 
 ## 公式設定の一覧
 
-2026 年 12 月 23 日（日本時間）に確認した公式資料を基に、Claude Code の 271 項目、Codex の 1,402 項目の定義を同梱しています。Claude Code の分は、設定リファレンスの項目に、本文で認められた別名や、関連ページ・更新履歴・公式 SDK で確認した設定を加えた一覧です。Codex の分はリファレンスと JSON スキーマを合わせた一覧です。未設定の項目も表示し、詳細ペインに適用範囲・出典・参照日を示します。設定先を開くだけでは、未設定のキーをファイルに書き込みません。
+2026 年 12 月 25 日（日本時間）に確認した公式資料を基に、Claude Code の 281 項目、Codex の 1,461 項目の定義を同梱しています。Claude Code の分は、設定リファレンスの項目に、本文で認められた別名や、関連ページ・更新履歴・公式 SDK で確認した設定を加えた一覧です。Codex の分はリファレンスと JSON スキーマを合わせた一覧です。未設定の項目も表示し、詳細ペインに適用範囲・出典・参照日を示します。設定先を開くだけでは、未設定のキーをファイルに書き込みません。
 
-Claude Code 2.1.355 と Codex 0.179.0 の公開資料で確認しました。カタログの参照日は世界協定時（UTC）で記録しています。スキーマにある実験的な機能の利用可否は、アカウントや実行環境でも変わります。[公式資料の確認範囲と検証結果](docs/maintenance-2026-12-23.md)
+Claude Code 2.1.358 と Codex 0.180.0 の公開資料で確認しました。カタログの参照日は世界協定時（UTC）で記録しています。スキーマにある実験的な機能の利用可否は、アカウントや実行環境でも変わります。[公式資料の確認範囲と検証結果](docs/maintenance-2026-12-25.md)
 
 Claude Code 2.1.354 以降の [`sandbox.filesystem.ask`](https://code.claude.com/docs/en/settings-reference#sandbox-filesystem-ask) は「アクセスの確認」で検索できます。隔離したコマンドのアクセスに許可が必要なパスを JSON 配列で入力します。次の例では `~/Notes` の読み書きと `~/Reports` への書き込みが対象です。許可しても `denyRead` や `denyWrite` による禁止は残ります。
 
 ```json
 ["~/Notes", {"path": "~/Reports", "access": "write", "yesLasts": "session"}]
 ```
+
+Claude Code 2.1.353 以降の `sandbox.network.covers` では、接続先の制限を隔離したコマンドだけに掛けるか、WebFetch やプラグインなどにも広げるかを選べます。`sandbox.limits` では、隔離したコマンドの操作を全体で制限するか、通信に関わる操作だけに絞るかを選べます。`covers` と、`limits` で通信だけに絞る `network` は macOS 専用です。どちらの設定も設定リファレンスに載っていないため、公式 SDK の型定義で確認しました。
 
 Codex の `skills.catalog_layout` で、モデルに渡すスキル一覧の形式を選べます。`descriptions` はプラグインごとの説明とスキル数を、`descriptions_and_names` は個々のスキル名も表示します。`legacy` は従来の形式です。
 
@@ -207,7 +209,7 @@ browser_use
 
 公式資料が別名として認めるキー（`additionalMarketplaces`・`allowedMarketplaces`・`permissions.disableAutoMode`）は、ファイルにあるときだけ表示します。型と候補は正規のキーと同じで、編集しても別名のキーのまま保存します。Codex の `features.daemon_updates` は、管理者の要件（requirements.toml・MDM）で指定したときだけ効くので、参照表示にしています。Codex が受け付けない候補（`SessionEnd` などのフックの `onFailure = "block"`）は新しく選ぶ候補から外し、設定済みの値は候補外の現在値として保持します。
 
-Codex の現行の名前付きレイヤーは `<名前>.config.toml` です。本ツールは `config.toml` を編集し、旧 `[profiles.<名前>]` の内容は `profiles` にまとめて表示します。子項目を個別に編集することはできません。別ファイルへの移行や編集にも対応していません。`config.toml` に残った最上位の `profile` と `[profiles.<名前>]` は廃止として表示します。Codex 0.179.0 では、`profile` が書かれていると起動時にエラーになり、`[profiles.<名前>]` は同じ名前を `--profile` で指定するとエラーになります。OpenTelemetry の `otlp-http`・`otlp-grpc` は全体編集でテーブルとして設定します。
+Codex の現行の名前付きレイヤーは `<名前>.config.toml` です。本ツールは `config.toml` を編集し、旧 `[profiles.<名前>]` の内容は `profiles` にまとめて表示します。子項目を個別に編集することはできません。別ファイルへの移行や編集にも対応していません。`config.toml` に残った最上位の `profile` と `[profiles.<名前>]` は廃止として表示します。Codex 0.180.0 では、`profile` が書かれていると起動時にエラーになり、`[profiles.<名前>]` は同じ名前を `--profile` で指定するとエラーになります。OpenTelemetry の `otlp-http`・`otlp-grpc` は全体編集でテーブルとして設定します。
 
 設定キーの参照: [Claude Code 公式ドキュメント](https://code.claude.com/docs/en/settings-reference)、[Codex 公式ドキュメント](https://learn.chatgpt.com/docs/config-file/config-reference)。
 

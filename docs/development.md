@@ -44,6 +44,8 @@ make catalog-test   # カタログ生成器のテストを実行する (通信�
 
 Codex の機能フラグの段階は、`scripts/update_catalog.py` の `CODEX_RELEASE` が指す公開版 (タグとコミット) のソースから読みます。公式の設定表・スキーマの外で確かめた廃止・非推奨は、根拠の URL と確認した版を付けて `data/confirmed-status.json` に記録します。
 
+Claude Code には、設定リファレンスに載らず、公式 SDK の型定義だけにある設定があります。生成器は `CLAUDE_SDK_VERSION` が指す SDK の型定義を一覧と照合し、説明できないキーがあれば止まります。見つかったキーは `data/catalog-supplement.json` に、一覧に加えるなら `settings`、加えないなら理由を付けて `excluded` に書きます。
+
 ## 設定一覧の性能計測
 
 設定一覧の生成時間は、次のコマンドで計測できます。通常のテストでは実行しません。
@@ -62,7 +64,7 @@ Claude Code・Codex それぞれについて、未設定のファイルと追加
 | [data/settings-help.ja.json](../data/settings-help.ja.json) | 日本語の設定名と説明 |
 | [data/choice-help.ja.json](../data/choice-help.ja.json) | 候補ごとの説明。プロバイダー・設定のパス・JSON の値と型で照合する |
 | [data/confirmed-status.json](../data/confirmed-status.json) | 公式の設定表・スキーマの外で確かめた廃止・非推奨と、その根拠。`make catalog` が読む |
-| [data/catalog-supplement.json](../data/catalog-supplement.json) | 公式表の見出しにない設定・別名の定義と出典。`make catalog` が読む |
+| [data/catalog-supplement.json](../data/catalog-supplement.json) | 公式表の見出しにない設定・別名の定義と出典、一覧に加えないキーとその理由。`make catalog` が読む |
 
 ## 定期点検の記録
 

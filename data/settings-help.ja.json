@@ -149,8 +149,8 @@
       "description": "planモードのシェルコマンドをauto判定するか指定します。"
     },
     "skipAutoPermissionPrompt": {
-      "label": "自動モードの初回案内を省略",
-      "description": "autoモードを初めて選ぶときの案内を省略します。"
+      "label": "自動モードの初回案内の省略（廃止）",
+      "description": "2.1.353以降は指定しても何も起こりません。2.1.352以前では、trueにすると自動モードを初めて選ぶときの案内を省略します。"
     },
     "skipDangerousModePermissionPrompt": {
       "label": "権限省略モードの確認を省略",
@@ -240,6 +240,10 @@
       "label": "書き込みを追加許可",
       "description": "隔離内で書き込みを許可するパス。LinuxとWSL2では、まだ存在しないパスを指定しても効きません。"
     },
+    "sandbox.filesystem.allow": {
+      "label": "書き込みを許可するパス",
+      "description": "隔離したコマンドが書き込めるパスを、文字列かpathを持つオブジェクトの配列で指定します。効果はallowWriteと同じで、禁止したパスは開きません。2.1.353以降で使えます。"
+    },
     "sandbox.filesystem.ask": {
       "label": "アクセスの確認が必要なパス",
       "description": "Claude Code 2.1.354以降で、隔離したコマンドのアクセスを許可するまで制限します。パス文字列かpathを持つオブジェクトの配列で指定します。accessをwriteにすると書き込みだけが対象です。許可してもdenyRead・denyWriteの禁止は残ります。"
@@ -252,6 +256,10 @@
       "label": "書き込み禁止パス",
       "description": "隔離したコマンドが書き込めないパス。"
     },
+    "sandbox.filesystem.deny": {
+      "label": "読み書きを禁止するパス",
+      "description": "隔離したコマンドが読み書きできないパスを、文字列かpathを持つオブジェクトの配列で指定します。accessをwriteにすると、書き込みだけを禁止します。2.1.353以降で使えます。"
+    },
     "sandbox.filesystem.disabled": {
       "label": "ファイル隔離の無効化",
       "description": "ネットワーク隔離を残し、ファイルの隔離だけを無効にします。"
@@ -259,6 +267,10 @@
     "sandbox.ignoreViolations": {
       "label": "違反報告を省略するパス",
       "description": "想定内のアクセスについて隔離違反の報告を抑えます。"
+    },
+    "sandbox.limits": {
+      "label": "隔離で制限する範囲",
+      "description": "隔離したコマンドの操作を全体で制限するか、通信に関わる操作だけに絞るかを選びます。絞り込むnetworkはmacOS専用で、管理者設定がある環境では利用者が選んでも効きません。2.1.353以降で使えます。"
     },
     "sandbox.network": {
       "label": "隔離内のネットワーク",
@@ -272,9 +284,25 @@
       "label": "接続許可ドメイン",
       "description": "確認なしで接続できるドメイン。"
     },
+    "sandbox.network.covers": {
+      "label": "接続先を制限する対象",
+      "description": "allowedDomainsによる制限を、隔離したコマンドだけに掛けるか、WebFetchやプラグインなどにも広げるかを選びます。macOS専用で、次の起動から反映されます。2.1.353以降で使えます。"
+    },
+    "sandbox.network.allow": {
+      "label": "確認なしで接続できる範囲",
+      "description": "隔離したコマンドが確認なしで接続できる範囲を、ドメイン単位か、path・access・whenで絞った一部で指定します。一部だけの指定には、開始時からtlsTerminateが必要です。macOS専用で、LinuxとWindowsではallowedDomainsを使います。2.1.353以降で使えます。"
+    },
+    "sandbox.network.ask": {
+      "label": "接続前に確認する範囲",
+      "description": "利用者が許可するまで拒否する接続先を、ドメイン単位かその一部で指定します。allowより優先されます。確認できない環境や、strictAllowlistが有効な場合は拒否されたままです。macOS専用で、2.1.353以降で使えます。"
+    },
     "sandbox.network.allowLocalBinding": {
       "label": "ローカルの待受けを許可",
       "description": "macOSで、隔離内のポート待受けとlocalhostへの接続を許可します。LinuxとWSL2では効果がありません。"
+    },
+    "sandbox.network.allowLocalPorts": {
+      "label": "接続できるlocalhostのポート",
+      "description": "隔離したコマンドが直接つなげるlocalhostのTCPポートを、番号の配列で指定します。接続先のプログラムが行う処理は制限されません。macOS専用で、2.1.352以降で使えます。"
     },
     "sandbox.network.allowMachLookup": {
       "label": "macOSサービスの検索許可",
@@ -288,9 +316,17 @@
       "label": "許可するUnixソケット",
       "description": "macOSで接続を許可するUnixソケットのパス。"
     },
+    "sandbox.network.trustGitOverSsh": {
+      "label": "SSHのGit通信を判定するホスト",
+      "description": "SSHのGit通信をリポジトリ単位で判定するホストを、github.com:22のようにポート付きで指定します。この指定だけでは接続を許可しません。SSHとHTTPSでリポジトリのパスが同じホストだけを挙げます。macOS専用で、2.1.352以降で使えます。"
+    },
     "sandbox.network.deniedDomains": {
       "label": "接続禁止ドメイン",
       "description": "許可されたワイルドカードの範囲内でも接続を禁止します。"
+    },
+    "sandbox.network.deny": {
+      "label": "常に拒否する接続先",
+      "description": "常に拒否する接続先を、ドメイン単位かその一部で指定します。askやallowより優先されます。ドメインだけを書くとdeniedDomainsと同じで、LinuxとWindowsで効くのはこの書き方だけです。2.1.353以降で使えます。"
     },
     "sandbox.network.httpProxyPort": {
       "label": "HTTPプロキシのポート",
@@ -477,8 +513,8 @@
       "description": "入力欄の下に独自コマンドの出力を表示します。"
     },
     "subagentStatusLine": {
-      "label": "サブエージェントの状態表示（廃止）",
-      "description": "サブエージェント一覧の行を独自コマンドで整形していた設定です。"
+      "label": "サブエージェントの状態表示（非推奨）",
+      "description": "サブエージェント一覧の行を独自コマンドで整形します。今も動きますが、今後の版で動かなくなる予定です。modへの移行が案内されています。"
     },
     "syntaxHighlightingDisabled": {
       "label": "構文色分けの無効化",
@@ -675,6 +711,10 @@
     "pluginConfigs": {
       "label": "プラグインの設定値",
       "description": "プラグインの設定画面で入力した値。"
+    },
+    "pluginRedirects": {
+      "label": "プラグインIDの移行先",
+      "description": "旧プラグインIDと新しいIDの対応を、どちらもplugin@marketplaceの形で指定します。利用者が選んだ有効・無効と設定値は新しいIDへ移り、秘密情報は旧IDに残ります。2.1.352以降の管理者専用の設定です。"
     },
     "prependPlugins": {
       "label": "先に実行するプラグイン",
@@ -1128,7 +1168,7 @@
     },
     "approvals_reviewer": {
       "label": "承認のレビュー担当",
-      "description": "引き上げられた承認要求の審査先。"
+      "description": "引き上げられた承認要求の審査先。既定はuserです。Codex 0.180.0以降は、OpenAIのAPIへ直接つなぎ、書き込みを作業領域に制限したセッションで未設定なら、auto_reviewになります。"
     },
     "allow_login_shell": {
       "label": "ログインシェルの許可",
@@ -1156,7 +1196,7 @@
     },
     "log_dir": {
       "label": "ログの保存先",
-      "description": "ログファイルを書き込むディレクトリ。"
+      "description": "ログファイルを書き込むディレクトリ。未設定なら$CODEX_HOME/logを使います。指定すると、SQLiteのログDBの保存先もここに変わり、TUIのテキストログが有効になります。"
     },
     "sqlite_home": {
       "label": "状態DBの保存先",
@@ -2186,6 +2226,10 @@
       "label": "テレメトリーのスパン属性",
       "description": "スパンへ付ける文字列のキーと値の対応です。"
     },
+    "otel.resource_attributes": {
+      "label": "テレメトリーのリソース属性",
+      "description": "明示的に設定したOTLPのログ・トレース・メトリクスに付ける、文字列のキーと値の対応です。Codexが付ける属性が優先されます。標準の利用分析には送りません。"
+    },
     "otel.tracestate": {
       "label": "テレメトリーのトレース状態",
       "description": "送信先のキーごとに、文字列のキーと値の対応を設定します。"
@@ -2448,7 +2492,7 @@
     },
     "features.network_proxy.allow_local_binding": {
       "label": "プロキシのローカル網への接続",
-      "description": "ローカルやプライベートネットワークへの広い接続を許可します。既定はfalseで、その場合もローカルIPの完全一致やlocalhostのallow規則で特定の宛先を許可できます。"
+      "description": "ローカルサーバーの起動とループバックへの直接接続を許可し、プライベートネットワーク宛ての追加検査を省きます。ドメイン規則は引き続き適用されます。既定はfalse（Windowsのmxcではtrue）で、falseでもローカルIPの完全一致やlocalhostのallow規則で特定の宛先を許可できます。"
     },
     "features.network_proxy.enable_socks5": {
       "label": "プロキシのSOCKS5対応",
@@ -2646,6 +2690,14 @@
       "label": "Web検索ツールの設定",
       "description": "Web検索ツールの設定で、表の形式では検索のコンテキスト量・許可ドメイン・おおよその利用者の位置を指定できます。このドメインの指定はコマンドのネットワーク規則とは別で、コネクターやMCPサーバーは制限しません。"
     },
+    "tools.image_generation": {
+      "label": "画像生成ツールの設定",
+      "description": "生成した画像の保存先を指定します。"
+    },
+    "tools.image_generation.storage": {
+      "label": "生成した画像の保存先",
+      "description": "app serverのCODEX_HOMEに保存するか、作業ディレクトリに保存するかを選びます。"
+    },
     "permissions.<name>.description": {
       "label": "権限プロファイルの説明",
       "description": "この名前付きプロファイルの説明文。extendsでは親の説明を引き継ぎません。"
@@ -2662,6 +2714,30 @@
       "label": "作業ルートに加えるパス",
       "description": "trueにすると、このパスをプロファイルの作業ルートに加えます。無効にした項目は使われません。"
     },
+    "permissions.<name>.credentials": {
+      "label": "プロファイルの認証情報の保護",
+      "description": "単独のLinuxサンドボックスで動くコマンドから、認証情報のファイルを伏せる設定です。使うにはfeatures.credential_maskingも有効にします。"
+    },
+    "permissions.<name>.credentials.mask_files": {
+      "label": "認証情報ファイルを伏せる",
+      "description": "filesに書いた規則に従って、認証情報のファイルを伏せます。既定はfalseで、管理者の指定が優先されます。trueにする場合は、filesに規則が1つ以上必要です。"
+    },
+    "permissions.<name>.credentials.files": {
+      "label": "伏せる認証情報ファイル",
+      "description": "伏せるファイルのパスと、元の値を復元してよい宛先を並べます。mask_filesがtrueのときに適用されます。"
+    },
+    "permissions.<name>.credentials.files.<index>.path": {
+      "label": "認証情報ファイルのパス",
+      "description": "伏せるファイルの絶対パス。ワイルドカードは使えません。"
+    },
+    "permissions.<name>.credentials.files.<index>.extract": {
+      "label": "ファイル内で伏せる部分",
+      "description": "正規表現で指定し、1番目のグループに一致した部分だけを伏せます。省略するとファイル全体を伏せます。"
+    },
+    "permissions.<name>.credentials.files.<index>.url_prefixes": {
+      "label": "認証情報を復元してよい宛先",
+      "description": "伏せた値を元の認証情報に戻して送ってよい、HTTPSの宛先の一覧。"
+    },
     "permissions.<name>.filesystem": {
       "label": "プロファイルのファイル権限",
       "description": "名前付きのファイル操作の権限プロファイル。各キーは絶対パスか、:minimalや:workspace_rootsなどの特別な指定です。"
@@ -2677,6 +2753,10 @@
     "permissions.<name>.filesystem.\":workspace_roots\".<subpath-or-glob>": {
       "label": "作業ルート内のパスの権限",
       "description": "有効な各作業ルートからの相対パスに対するファイル権限。ルート自体は.で表し、**/*.envのようなglobはdenyで読み込みを禁止できます。"
+    },
+    "permissions.<name>.network": {
+      "label": "プロファイルのネットワーク",
+      "description": "この権限プロファイルで隔離したコマンドの接続先と、通信を中継するプロキシの設定です。"
     },
     "permissions.<name>.network.enabled": {
       "label": "プロファイルのネットワーク接続",
@@ -2701,6 +2781,10 @@
     "permissions.<name>.network.allow_upstream_proxy": {
       "label": "プロファイルの上位プロキシ中継",
       "description": "隔離したネットワークで、別の上位プロキシを経由することを許可します。"
+    },
+    "permissions.<name>.network.transparent_tcp": {
+      "label": "プロファイルのTCP転送",
+      "description": "管理対象のLinuxサンドボックス内のコマンドから外に出るTCP通信を、管理側のSOCKS5プロキシへ転送します。"
     },
     "permissions.<name>.network.dangerously_allow_non_loopback_proxy": {
       "label": "プロファイルのループバック外の待受け",
@@ -2732,7 +2816,179 @@
     },
     "permissions.<name>.network.allow_local_binding": {
       "label": "プロファイルのローカル網への接続",
-      "description": "隔離したネットワークを通じて、ローカルやプライベートネットワークへの広い接続を許可します。falseのままでも、ローカルIPの完全一致やlocalhostのallow規則で特定の宛先を許可できます。"
+      "description": "ローカルサーバーの起動とループバックへの直接接続を許可し、プライベートネットワーク宛ての追加検査を省きます。ドメイン規則は引き続き適用されます。既定はfalse（Windowsのmxcではtrue）で、falseでもローカルIPの完全一致やlocalhostのallow規則で特定の宛先を許可できます。"
+    },
+    "permissions.<name>.network.mitm": {
+      "label": "プロキシによる要求の検査と書き換え",
+      "description": "プロキシが要求の中身を調べ、条件に合う要求のヘッダーや認証情報を書き換えます。HTTPSはプロキシで復号します。hooksに条件、actionsに操作を書きます。"
+    },
+    "permissions.<name>.network.mitm.version": {
+      "label": "書き換え規則の形式の版",
+      "description": "使える値は2だけです。schemes・ports・ヘッダーのplaceholder・aws_sigv4・body_secret_substitutionを使う場合は必須です。"
+    },
+    "permissions.<name>.network.mitm.hooks": {
+      "label": "書き換える要求の条件",
+      "description": "任意の名前ごとに、対象にする要求の条件と、実行するactionsの名前を書きます。ここにホストを書くと、そのホストへの要求のうち、どの条件にも合わないものは拒否されます。"
+    },
+    "permissions.<name>.network.mitm.hooks.<name>.host": {
+      "label": "対象のホスト",
+      "description": "対象にするホスト名を完全一致で指定します。ワイルドカードは使えません。"
+    },
+    "permissions.<name>.network.mitm.hooks.<name>.schemes": {
+      "label": "対象の通信方式",
+      "description": "httpとhttpsから選びます。空ならどちらも対象です。"
+    },
+    "permissions.<name>.network.mitm.hooks.<name>.ports": {
+      "label": "対象のポート番号",
+      "description": "対象にする宛先のポート番号。空ならすべてのポートが対象です。"
+    },
+    "permissions.<name>.network.mitm.hooks.<name>.methods": {
+      "label": "対象のHTTPメソッド",
+      "description": "GETやPOSTなど、対象にするメソッド。1つ以上必要です。"
+    },
+    "permissions.<name>.network.mitm.hooks.<name>.path_prefixes": {
+      "label": "対象のパスの先頭",
+      "description": "要求のパスの先頭と比べる文字列。1つ以上必要です。pattern:で始めると、globとしてパス全体と比べます。"
+    },
+    "permissions.<name>.network.mitm.hooks.<name>.query": {
+      "label": "クエリ引数の条件",
+      "description": "引数名ごとに、許可する値を1つ以上並べます。同じ引数が複数ある要求は一致しません。"
+    },
+    "permissions.<name>.network.mitm.hooks.<name>.headers": {
+      "label": "要求ヘッダーの条件",
+      "description": "ヘッダー名ごとに、許可する値を並べます。空の配列なら、ヘッダーがあるだけで一致します。"
+    },
+    "permissions.<name>.network.mitm.hooks.<name>.body": {
+      "label": "要求本文の条件（予約済み）",
+      "description": "今後の版のために予約された項目です。0.180.0では、指定するとエラーになります。"
+    },
+    "permissions.<name>.network.mitm.hooks.<name>.action": {
+      "label": "実行する操作の名前",
+      "description": "条件に合う要求に適用する、actionsで付けた名前。1つ以上必要です。aws_sigv4とbody_secret_substitutionを含むものは、それぞれ1つまでです。"
+    },
+    "permissions.<name>.network.mitm.actions": {
+      "label": "要求を書き換える操作",
+      "description": "任意の名前ごとに操作を定義し、hooksのactionから呼び出します。1つの名前に、操作が1つ以上必要です。"
+    },
+    "permissions.<name>.network.mitm.actions.<name>.strip_request_headers": {
+      "label": "取り除く要求ヘッダー",
+      "description": "宛先へ送る前に、要求から取り除くヘッダーの名前。"
+    },
+    "permissions.<name>.network.mitm.actions.<name>.inject_request_headers": {
+      "label": "認証情報を入れる要求ヘッダー",
+      "description": "宛先へ送る前に、認証情報を入れたヘッダーを要求に付けます。認証情報は、secret_env_varかsecret_fileのどちらか一方で指定します。"
+    },
+    "permissions.<name>.network.mitm.actions.<name>.inject_request_headers.<index>.name": {
+      "label": "認証情報を入れるヘッダー名",
+      "description": "認証情報を入れるヘッダーの名前。User-Agentは使えません。"
+    },
+    "permissions.<name>.network.mitm.actions.<name>.inject_request_headers.<index>.prefix": {
+      "label": "認証情報の前に付ける文字列",
+      "description": "ヘッダーの値で、認証情報の直前に置く文字列。"
+    },
+    "permissions.<name>.network.mitm.actions.<name>.inject_request_headers.<index>.secret_env_var": {
+      "label": "ヘッダー用の認証情報の環境変数",
+      "description": "Codexのプロキシが読み取る環境変数の名前。secret_fileとは同時に指定できません。"
+    },
+    "permissions.<name>.network.mitm.actions.<name>.inject_request_headers.<index>.secret_file": {
+      "label": "ヘッダー用の認証情報のファイル",
+      "description": "Codexのプロキシが読み取るファイルの絶対パス。secret_env_varとは同時に指定できません。"
+    },
+    "permissions.<name>.network.mitm.actions.<name>.inject_request_headers.<index>.placeholder": {
+      "label": "認証情報に置き換える仮の値",
+      "description": "コマンドが送ったヘッダーの値全体がこの文字列と一致したときだけ、認証情報に置き換えます。一致しなければ要求を拒否します。HTTPSの443番ポートでだけ使えます。"
+    },
+    "permissions.<name>.network.mitm.actions.<name>.aws_sigv4": {
+      "label": "AWSの署名の付け直し",
+      "description": "仮のアクセスキーで署名されたAWSへの要求を、本来の認証情報で署名し直します。ローカルで使うには、features.credential_maskingも有効にします。"
+    },
+    "permissions.<name>.network.mitm.actions.<name>.aws_sigv4.placeholder_access_key_id": {
+      "label": "仮のAWSアクセスキーID",
+      "description": "コマンドに渡す、秘密ではない仮のID。署名し直す要求を見分けるために使います。半角の英数字・_・-で、128文字までです。"
+    },
+    "permissions.<name>.network.mitm.actions.<name>.aws_sigv4.region": {
+      "label": "署名に使うAWSリージョン",
+      "description": "署名し直すときに使うリージョン。"
+    },
+    "permissions.<name>.network.mitm.actions.<name>.aws_sigv4.service": {
+      "label": "署名に使うAWSサービス",
+      "description": "署名し直すときに使うサービスの名前。"
+    },
+    "permissions.<name>.network.mitm.actions.<name>.aws_sigv4.access_key_id": {
+      "label": "本来のAWSアクセスキーID",
+      "description": "読み取り元を、env_varかfileのどちらか一方で指定します。"
+    },
+    "permissions.<name>.network.mitm.actions.<name>.aws_sigv4.access_key_id.env_var": {
+      "label": "アクセスキーIDの環境変数",
+      "description": "Codexのプロキシが読み取る環境変数の名前。"
+    },
+    "permissions.<name>.network.mitm.actions.<name>.aws_sigv4.access_key_id.file": {
+      "label": "アクセスキーIDのファイル",
+      "description": "Codexのプロキシが読み取るファイルの絶対パス。コマンドから読めないように、権限も設定します。"
+    },
+    "permissions.<name>.network.mitm.actions.<name>.aws_sigv4.secret_access_key": {
+      "label": "本来のAWSシークレットキー",
+      "description": "読み取り元を、env_varかfileのどちらか一方で指定します。"
+    },
+    "permissions.<name>.network.mitm.actions.<name>.aws_sigv4.secret_access_key.env_var": {
+      "label": "シークレットキーの環境変数",
+      "description": "Codexのプロキシが読み取る環境変数の名前。"
+    },
+    "permissions.<name>.network.mitm.actions.<name>.aws_sigv4.secret_access_key.file": {
+      "label": "シークレットキーのファイル",
+      "description": "Codexのプロキシが読み取るファイルの絶対パス。コマンドから読めないように、権限も設定します。"
+    },
+    "permissions.<name>.network.mitm.actions.<name>.aws_sigv4.session_token": {
+      "label": "本来のAWSセッショントークン",
+      "description": "一時的な認証情報を使う場合に、読み取り元をenv_varかfileのどちらか一方で指定します。"
+    },
+    "permissions.<name>.network.mitm.actions.<name>.aws_sigv4.session_token.env_var": {
+      "label": "セッショントークンの環境変数",
+      "description": "Codexのプロキシが読み取る環境変数の名前。"
+    },
+    "permissions.<name>.network.mitm.actions.<name>.aws_sigv4.session_token.file": {
+      "label": "セッショントークンのファイル",
+      "description": "Codexのプロキシが読み取るファイルの絶対パス。コマンドから読めないように、権限も設定します。"
+    },
+    "permissions.<name>.network.mitm.actions.<name>.aws_sigv4.port": {
+      "label": "署名し直す宛先のポート",
+      "description": "署名し直すHTTPSの宛先のポート番号。既定は443です。"
+    },
+    "permissions.<name>.network.mitm.actions.<name>.aws_sigv4.max_body_bytes": {
+      "label": "署名のために読む本文の上限",
+      "description": "署名のためにメモリへ読み込む本文の最大バイト数。既定は8388608（8MiB）で、16777216（16MiB）まで指定できます。"
+    },
+    "permissions.<name>.network.mitm.actions.<name>.body_secret_substitution": {
+      "label": "本文の認証情報の置き換え",
+      "description": "HTTPSの要求の本文にある仮の文字列を、認証情報に置き換えます。圧縮された本文は対象外で、要求を拒否します。"
+    },
+    "permissions.<name>.network.mitm.actions.<name>.body_secret_substitution.replacements": {
+      "label": "本文で置き換える組",
+      "description": "仮の文字列と認証情報の組を、1〜32件並べます。仮の文字列どうしで、一方が他方を含むとエラーになります。"
+    },
+    "permissions.<name>.network.mitm.actions.<name>.body_secret_substitution.replacements.<index>.placeholder": {
+      "label": "本文から探す仮の文字列",
+      "description": "16〜256バイトのASCII文字列。完全に一致した箇所を置き換えます。"
+    },
+    "permissions.<name>.network.mitm.actions.<name>.body_secret_substitution.replacements.<index>.secret": {
+      "label": "本文に入れる認証情報",
+      "description": "読み取り元を、env_varかfileのどちらか一方で指定します。"
+    },
+    "permissions.<name>.network.mitm.actions.<name>.body_secret_substitution.replacements.<index>.secret.env_var": {
+      "label": "本文用の認証情報の環境変数",
+      "description": "Codexのプロキシが読み取る環境変数の名前。"
+    },
+    "permissions.<name>.network.mitm.actions.<name>.body_secret_substitution.replacements.<index>.secret.file": {
+      "label": "本文用の認証情報のファイル",
+      "description": "Codexのプロキシが読み取るファイルの絶対パス。コマンドから読めないように、権限も設定します。"
+    },
+    "permissions.<name>.network.mitm.actions.<name>.body_secret_substitution.port": {
+      "label": "本文を置き換える宛先のポート",
+      "description": "本文を置き換えるHTTPSの宛先のポート番号。既定は443です。"
+    },
+    "permissions.<name>.network.mitm.actions.<name>.body_secret_substitution.max_body_bytes": {
+      "label": "置き換える本文の上限",
+      "description": "置き換え前と置き換え後の本文に掛かる最大バイト数。既定は8388608（8MiB）で、16777216（16MiB）まで指定できます。"
     },
     "projects.<path>.trust_level": {
       "label": "プロジェクトの信頼レベル",
@@ -2934,6 +3190,18 @@
       "label": "Guardian V3のシャドーレビュー",
       "description": "承認の判断は変えずに、Guardian V3のシャドーレビューをGuardian V2と並行して動かします。プロジェクトの設定では適用されません。開発中の機能で、既定は無効です。"
     },
+    "features.guardianv3.shadow_variant_split": {
+      "label": "シャドーレビューの方式の割合",
+      "description": "シャドーレビューの対象になったルートセッションを、2つの方式へ振り分ける割合です。dedicated_turnとpersistentの合計を100にします。未設定ならすべてdedicated_turnです。プロジェクトの設定では適用されません。"
+    },
+    "features.guardianv3.shadow_variant_split.dedicated_turn": {
+      "label": "dedicated_turnの割合（%）",
+      "description": "0〜100の整数で指定します。persistentとの合計を100にします。"
+    },
+    "features.guardianv3.shadow_variant_split.persistent": {
+      "label": "persistentの割合（%）",
+      "description": "0〜100の整数で指定します。dedicated_turnとの合計を100にします。"
+    },
     "features.in_app_browser": {
       "label": "アプリ内ブラウザーの許可",
       "description": "デスクトップアプリで、アプリ内ブラウザーのペインを許可します。公開版のソースでは、利用者の設定ではなく管理者の要件（requirements.tomlなど）で指定する機能フラグとされています。安定版の機能で、既定で有効です。"
@@ -2961,6 +3229,10 @@
     "features.mcp_connection_sharing": {
       "label": "MCP接続の共有",
       "description": "条件を満たすローカルのstdio MCPサーバーの接続を見つけ、複数のチャットで共有します。安定版の機能で、Codex 0.173.0から既定で有効です。"
+    },
+    "features.mcp_direct_call_mixed_output": {
+      "label": "MCPツールの混在出力の保持",
+      "description": "MCPツールを直接呼び出したとき、構造化されたJSONと一緒に返されたコンテンツブロックも残します。開発中の機能で、既定は無効です。"
     },
     "features.mcp_refresh_reason_telemetry": {
       "label": "MCP再読み込みの理由の記録",
@@ -3016,7 +3288,11 @@
     },
     "features.statsig_gates": {
       "label": "Statsigの機能ゲート",
-      "description": "Codexの起動時にStatsigを初期化し、機能ゲートの判定を取得します。開発中の機能で、既定は無効です。"
+      "description": "Codexの起動時にStatsigを初期化し、機能ゲートの判定を取得します。安定版の機能です。既定値は、配布物の作成時に鍵が組み込まれたかどうかで決まります。"
+    },
+    "features.rollout_image_blobs": {
+      "label": "会話記録の画像の別保存",
+      "description": "会話記録の画像を、参照先のblobとして新しく書き込むか指定します。無効のままでも、保存済みの参照は読み取れます。開発中の機能で、既定は無効です。"
     },
     "features.token_budget.context_window_as_tool_output": {
       "label": "コンテキスト情報をツールの出力に表示",

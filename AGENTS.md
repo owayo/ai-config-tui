@@ -37,7 +37,7 @@ ai-config-tui は、Claude Code (`settings.json`) と Codex (`config.toml`) の�
 | `data/settings-help.ja.json` | 設定の日本語名と説明。手で管理する |
 | `data/choice-help.ja.json` | 候補ごとの説明。グループごとに出典の URL を持ち、全体の確認日を `verified_at` に書く |
 | `data/confirmed-status.json` | 公式の設定表・スキーマの外 (更新履歴、公開版のソース、関連ページ) で確かめた状態。廃止・非推奨 (`status`)、管理者の要件だけで効く設定 (`access`)、実装が受け付けない候補 (`remove_choices`) を、根拠の URL と確認した版と共に持つ。生成器が読む。手で管理する |
-| `data/catalog-supplement.json` | 設定表の見出しの外 (本文の別名、関連ページ、公開版の更新履歴・公式 SDK の型定義) で確かめた設定。生成器がカタログに加える。手で管理する |
+| `data/catalog-supplement.json` | 設定表の見出しの外 (本文の別名、関連ページ、公開版の更新履歴・公式 SDK の型定義) で確かめた設定。生成器がカタログに加える。一覧に載せない設定も、理由と確認した版を付けて `excluded` に書く。手で管理する |
 | `scripts/update_catalog.py` | カタログの生成器 (`make catalog` が呼ぶ)。テストは `scripts/test_update_catalog.py` |
 
 ## テストとチェック
@@ -80,10 +80,12 @@ make fmt           # 整形 (ファイルを書き換える)
 - 公式の設定表・スキーマに書かれていない廃止・非推奨は、根拠の URL・効力の始まる版・確認した版を付けて `data/confirmed-status.json` に書く。資料の本文や機能フラグの段階より優先し、資料から消えたキーは前回のカタログの定義を引き継ぐ。点検のたびに見直す
 - 同じファイルには、編集の制限も書ける。`access: "requirements_only"` は管理者の要件 (requirements.toml・MDM) でしか効かない設定で、参照表示にする (例: Codex の `features.daemon_updates` は config.toml の値をソースが捨てる)。`remove_choices` は資料の型にはあるが実装が受け付けない候補で、新規選択の候補から外す。外す候補が定義から消えたら生成が止まるので、確かめ直す
 - 資料から消えたキーは、生成器が「注意: 公式資料から消えた項目があります」と知らせる。資料から消えただけでは廃止と判断しない。廃止と確かめたら記録し、`data/settings-catalog.json` を消えた項目を含む版 (git の履歴) に戻してから作り直す。書き出した後は、今回のカタログが次の「前回」になるため
-- 設定表の見出しの外にある設定は `data/catalog-supplement.json` に書く。公開版の更新履歴や公式 SDK を使うときは、その版で効くファイルと型を確かめる。文字列の固定候補は `choices` に列挙する。別名は正規のキーの型・候補・適用範囲を引き継ぎ、アプリはファイルにあるときだけ表示する。資料の見出しに載ったら生成が止まるので、補足から外す
+- 設定表の見出しの外にある設定は `data/catalog-supplement.json` に書く。公開版の更新履歴や公式 SDK を使うときは、その版で効くファイルと型を確かめる。文字列の固定候補は `choices` に、資料に書かれた既定値は `default` に書く。別名は正規のキーの型・候補・適用範囲を引き継ぎ、アプリはファイルにあるときだけ表示する。資料の見出しに載ったら生成が止まるので、補足から外す
+- Claude Code の一覧は、公式 SDK の型定義 (`Settings`) とも照合する。説明できないキーがあると生成が止まるので、効くファイルを確かめ、載せるなら `data/catalog-supplement.json` の `settings` に、載せないなら理由を付けて `excluded` に書く。`CLAUDE_SDK_VERSION` は点検のたびに対象の版へ上げる (SDK の 0.3.358 が Claude Code の 2.1.358 に当たる)。この仕組みにした理由は [ADR 0001](docs/adr/0001-claude-sdk-check.md) にある
+- Codex のスキーマは、任意名のキーを `#[serde(flatten)]` で受ける表の値の型を書かない。`scripts/update_catalog.py` の `FLATTENED_TABLES` で補わないと、その下の設定が一覧から漏れる。補った後も、たどれない定義や中身の分からない表が残れば生成が止まるので、公開版のソースで型を確かめて足す
 - Codex のモデルは Recommended models とその下の Additional models のカードの `slug` を使う。別の節にある旧モデルを混ぜず、候補外の現在値と自由入力を保つ。スキーマの明示的な `default: null` は既定値の記載なしと区別し、TOML には書かない。互換用の旧値は設定表とスキーマの候補を統合した後で除く
 - 一時ディレクトリで候補を生成する場合は、生成器と同じ階層構成で `data/settings-catalog.json`、`data/confirmed-status.json`、`data/catalog-supplement.json` も複製する。前回の定義と照合した上で候補を比較する
-- Codex の機能フラグの段階 (Removed・Deprecated) と旧名は、`scripts/update_catalog.py` の `CODEX_RELEASE` が指すコミットのソースから読む。点検のたびに対象の公開版のタグとコミットへ更新する。公式スキーマの `features` のキーを説明できないとき、資料の本文と段階が食い違うときは生成が止まるので、確かめてから版を上げるか `data/confirmed-status.json` に記録する
+- Codex の機能フラグの段階 (Removed・Deprecated) と旧名は、`scripts/update_catalog.py` の `CODEX_RELEASE` が指すコミットのソースから読む。点検のたびに対象の公開版のタグとコミットへ更新する。公式スキーマの `features` のキーを説明できないとき、資料の本文と段階が食い違うとき、対象の利用者を限ったフラグ (`audience` が `General` 以外) があるときは生成が止まるので、確かめてから版を上げるか `data/confirmed-status.json` に記録する
 - Codex の現役の機能フラグは、スキーマで既定値が省略されていれば、公開版の `default_enabled` に直接書かれた真偽値を表示する。OS などで変わる式は評価しない
 - 廃止された表の子は、生成器で最上位の廃止項目を `retired_parent` に記録し、一覧では親の行にまとめる。引用されたドットを階層と混同しない。非推奨の親は対象外とする
 - 設定一覧の定義と検索用の索引はプロバイダーごとに一度だけ作る。パス・説明・候補などは `Arc<FieldInfo>` で共有し、具体名の展開や候補の追加では `Arc::make_mut` を使う。値・追加のプロバイダー候補・マスク判定はプロファイルごとに計算し、共有しない。階層は `IndexMap` で最初に現れた順を保つ

@@ -6,13 +6,16 @@ from typing import ClassVar
 
 from update_catalog import (
     CONFIRMED_RETIRED_MESSAGE,
+    FLATTENED_TABLES,
     RETIRED_MESSAGE,
     apply_confirmed,
     apply_feature_stages,
     apply_supplement,
     check_keys,
+    check_sdk_settings,
     claude_entries,
     codex_entries,
+    complete_schema,
     default_literal,
     documented_parts,
     dropped,
@@ -32,6 +35,7 @@ from update_catalog import (
     rust_blocks,
     schema_at,
     schema_paths,
+    sdk_setting_paths,
     split_key,
     unique,
     variants,
@@ -391,6 +395,85 @@ class SchemaTests(unittest.TestCase):
         self.assertEqual(entries["routes.<index>.mode"]["choices"], ["indexed"])
         self.assertEqual(entries["routes.<name>.mode"]["choices"], ["named"])
 
+    def flattened_schema(self):
+        """公式スキーマと同じく、任意名の表の値の型が欠けたスキーマを作る。
+
+        Returns:
+            dict: 補う前のスキーマ。
+
+        """
+        definitions = {name: {"type": "object"} for name in FLATTENED_TABLES}
+        definitions["PermissionProfileToml"] = {
+            "type": "object",
+            "properties": {
+                "workspace_roots": {"$ref": "#/definitions/WorkspaceRootsToml"},
+                "filesystem": {"$ref": "#/definitions/FilesystemPermissionsToml"},
+                "domains": {"$ref": "#/definitions/NetworkDomainPermissionsToml"},
+                "sockets": {"$ref": "#/definitions/NetworkUnixSocketPermissionsToml"},
+                "hooks": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "object",
+                        "properties": {"body": True, "host": {"type": "string"}},
+                    },
+                },
+            },
+        }
+        for name in [
+            "FilesystemPermissionToml",
+            "NetworkDomainPermissionToml",
+            "NetworkUnixSocketPermissionToml",
+        ]:
+            definitions[name] = {"type": "string", "enum": ["allow", "deny"]}
+        return {
+            "definitions": definitions,
+            "properties": {"permissions": {"$ref": "#/definitions/PermissionsToml"}},
+        }
+
+    def test_flattened_maps_expose_the_settings_below_their_names(self):
+        """任意名の表に値の型を補い、その下の設定と何でも書ける値を一覧に載せる。"""
+        schema = self.flattened_schema()
+        documented = {"permissions.<name>.filesystem.<path-or-glob>": "string"}
+        self.assertNotIn(
+            "permissions.<name>.hooks", self.entries(self.flattened_schema())
+        )
+        complete_schema(schema)
+        entries = self.entries(schema, documented)
+        self.assertEqual(
+            entries["permissions.<name>.hooks.<name>.host"]["type_name"], "string"
+        )
+        body = entries["permissions.<name>.hooks.<name>.body"]
+        self.assertEqual(
+            (body["type_name"], body["kind"], body["choices"]), ("any", "raw", [])
+        )
+        # 公式表の任意名と二重に登録せず、値の候補はスキーマから補う。
+        glob = entries["permissions.<name>.filesystem.<path-or-glob>"]
+        self.assertEqual(glob["choices"], ["allow", "deny"])
+        self.assertNotIn("permissions.<name>.filesystem.<name>", entries)
+
+    def test_missing_schema_links_stop_generation(self):
+        """型のつながりが欠けた定義を見落とさず、補う前提が変われば知らせる。"""
+        orphan = self.flattened_schema()
+        orphan["definitions"]["FutureToml"] = {"type": "string"}
+        with self.assertRaisesRegex(ValueError, "FutureToml"):
+            complete_schema(orphan)
+        opaque = self.flattened_schema()
+        opaque["properties"]["future"] = {"type": "object"}
+        with self.assertRaisesRegex(ValueError, "future"):
+            complete_schema(opaque)
+        described = self.flattened_schema()
+        described["definitions"]["PermissionsToml"]["additionalProperties"] = False
+        with self.assertRaisesRegex(ValueError, "PermissionsToml"):
+            complete_schema(described)
+        renamed = self.flattened_schema()
+        del renamed["definitions"]["WorkspaceRootsToml"]
+        with self.assertRaisesRegex(ValueError, "WorkspaceRootsToml"):
+            complete_schema(renamed)
+        forbidden = self.flattened_schema()
+        forbidden["properties"]["never"] = False
+        with self.assertRaisesRegex(ValueError, "never"):
+            complete_schema(forbidden)
+
     def test_real_names_that_look_like_templates_stop_generation(self):
         """実在の名前をテンプレートと取り違えないよう、生成を止める。"""
         schema = {
@@ -739,6 +822,111 @@ class ClaudeReferenceTests(unittest.TestCase):
         self.assertTrue(entries["taskOutputMaxChars"]["retired"])
 
 
+class SdkSettingsTests(unittest.TestCase):
+    """公式 SDK の型定義にだけある設定を、一覧から漏らさない。"""
+
+    TYPES = (
+        "export declare interface Other {\n    unrelated?: string;\n}\n"
+        "export declare interface Settings {\n"
+        "    /**\n     * Reference. Example: { fake: 1 }\n     */\n"
+        "    $schema?: string;\n"
+        "    sandbox?: {\n"
+        "        /** Turns it on, such as enabled: true. */\n"
+        "        enabled?: boolean;\n"
+        "        limits?: 'all' | 'network';\n"
+        "        network?: {\n"
+        "            allowedDomains?: string[];\n"
+        "            ask?: (string | {\n"
+        "                domain: string;\n"
+        "            })[];\n"
+        "        };\n"
+        "        ripgrep?: {\n            command: string;\n        };\n"
+        "        [k: string]: unknown;\n"
+        "    };\n"
+        "    autoMode?: {\n"
+        "        classifyAllShell?: boolean;\n"
+        "        soft_deny?: string[];\n"
+        "    };\n"
+        "    'quoted-key'?: string;\n"
+        "    [k: string]: unknown;\n"
+        "}\n"
+    )
+
+    def entries(self, *extra):
+        """型定義のうち、設定リファレンスに見出しのある設定を作る。
+
+        Returns:
+            list: 設定項目。
+
+        """
+        types = {
+            "sandbox": "object with enabled and ripgrep, plus the network object",
+            "sandbox.enabled": "Boolean",
+            "sandbox.ripgrep": "object",
+            "sandbox.network": "object with the sub-keys below",
+            "sandbox.network.allowedDomains": "array of strings",
+            "autoMode": "object with soft_deny arrays, plus classifyAllShell",
+            "autoMode.classifyAllShell": "Boolean",
+            "quoted-key": "string",
+        }
+        types.update(dict.fromkeys(extra, "string"))
+        return [
+            metadata(key, type_name, "Any file", "u")
+            for key, type_name in types.items()
+        ]
+
+    def test_type_definitions_are_read_as_setting_paths(self):
+        """説明の中の例や任意名を数えず、入れ子のキーを読む。改行の種類は問わない。"""
+        for text in [self.TYPES, self.TYPES.replace("\n", "\r\n")]:
+            paths = sdk_setting_paths(text)
+            self.assertEqual(
+                [".".join(path) for path in paths],
+                [
+                    "$schema",
+                    "sandbox",
+                    "sandbox.enabled",
+                    "sandbox.limits",
+                    "sandbox.network",
+                    "sandbox.network.allowedDomains",
+                    "sandbox.network.ask",
+                    "sandbox.network.ask.domain",
+                    "sandbox.ripgrep",
+                    "sandbox.ripgrep.command",
+                    "autoMode",
+                    "autoMode.classifyAllShell",
+                    "autoMode.soft_deny",
+                    "quoted-key",
+                ],
+            )
+        for broken in [
+            self.TYPES.replace("interface Settings", "interface Options"),
+            # 1 行に複数のキーを書く書式へ変わったら、読めないキーを知らせる。
+            self.TYPES.replace("string[];", "{ from: string; to: string };", 1),
+        ]:
+            with self.assertRaises(ValueError):
+                sdk_setting_paths(broken)
+
+    def test_settings_only_in_the_sdk_stop_generation_until_recorded(self):
+        """親の項目として編集するキーを除き、一覧にも対象外の記録にも無ければ止める。"""
+        paths = sdk_setting_paths(self.TYPES)
+        with self.assertRaises(ValueError) as caught:
+            check_sdk_settings(self.entries(), paths, {})
+        self.assertTrue(
+            str(caught.exception).endswith(
+                ': "$schema", sandbox.limits, sandbox.network.ask'
+            )
+        )
+        entries = self.entries("sandbox.limits", "sandbox.network.ask")
+        check_sdk_settings(entries, paths, {'"$schema"': {}})
+        # 一覧に載ったキーや、型定義から消えたキーの記録は、確かめ直すまで通さない。
+        for stale in ["sandbox.limits", "goneSetting"]:
+            with (
+                self.subTest(stale=stale),
+                self.assertRaisesRegex(ValueError, stale),
+            ):
+                check_sdk_settings(entries, paths, {'"$schema"': {}, stale: {}})
+
+
 class RetirementTests(unittest.TestCase):
     """廃止済みの設定と、利用可能な従来の別名を区別する。"""
 
@@ -759,6 +947,11 @@ class RetirementTests(unittest.TestCase):
             "> [!WARNING]\n>\n> Deprecated since version 1 and has no effect.",
             "Deprecated and ignored; the replacement is always enabled.",
             "Deprecated compatibility field. Its value is ignored.",
+            (
+                "The `skipNotice` setting does nothing in v2.1.353 and later."
+                " Claude Code still accepts the key."
+            ),
+            "The `skipNotice` key does nothing.",
         ]:
             with self.subTest(text=text):
                 self.assertTrue(is_retired(text))
@@ -770,6 +963,8 @@ class RetirementTests(unittest.TestCase):
             "Maximum depth for V1. Ignored by V2.",
             "Deprecated alias. Its value is ignored when a replacement is set.",
             "Deprecated and has no effect when disabled.",
+            "The `skipNotice` setting does nothing on Windows.",
+            "Skip a notice. The `other` setting does nothing in v1.0 and later.",
             "An active setting.\n\nRemoved values are documented below.",
             "Compatibility-only settings retained for older configurations.",
             # 一部の値だけが効かなくなった設定は、残りの値に効果がある。
@@ -1053,9 +1248,19 @@ class StatusTests(unittest.TestCase):
                 " stage: Stage::Stable },\n"
             ),
             feature_source().replace("FeatureSpec {\n        id: Feature::Filler", "["),
+            # 対象の利用者を限ったフラグは、既定値と使える範囲を確かめるまで載せない。
+            feature_source(
+                "    FeatureSpec { id: Feature::X, audience: Audience::Internal,"
+                ' key: "x", stage: Stage::Stable },\n'
+            ),
         ]:
             with self.assertRaises(ValueError):
                 feature_stages(broken)
+        general = feature_source(
+            "    FeatureSpec { id: Feature::X, audience: Audience::General,"
+            ' key: "x", stage: Stage::Stable },\n'
+        )
+        self.assertEqual(feature_stages(general)["x"]["stage"], "Stable")
         aliases = feature_aliases(ALIAS_SOURCE, stages)
         self.assertEqual(aliases, {"collab": "multi_agent", "older_tool": "old_tool"})
         with self.assertRaises(ValueError):
@@ -1206,6 +1411,7 @@ class StatusTests(unittest.TestCase):
                         "type_name": "string",
                         "scope": "Managed",
                         "choices": ["low", "high"],
+                        "default": '"low"',
                     },
                 },
             }
@@ -1228,6 +1434,7 @@ class StatusTests(unittest.TestCase):
         self.assertNotIn("alias_of", desktop)
         self.assertEqual(items["locked"]["choices"], ["low", "high"])
         self.assertFalse(items["locked"]["custom"])
+        self.assertEqual(items["locked"]["default"], '"low"')
         self.assertIn("管理者専用", items["locked"]["read_only"])
         for choices in ([], "low", [True], ["low", "low"]):
             supplement["claude"]["settings"]["locked"]["choices"] = choices

@@ -12,6 +12,7 @@ import json
 import re
 import subprocess
 import sys
+import tarfile
 import tempfile
 from pathlib import Path
 
@@ -20,18 +21,26 @@ from pathlib import Path
 # 公式スキーマの features のキーが、この版の一覧ですべて説明できることも
 # 生成時に確かめる。
 CODEX_RELEASE = {
-    "tag": "rust-v0.179.0",
-    "commit": "def35dcf1e9d26e96d542cbe87d9db15d088cb6b",
+    "tag": "rust-v0.180.0",
+    "commit": "cc8ab2ea5654c15673ca3095fee461c88429a0c3",
 }
 CODEX_FEATURES_PATH = "codex-rs/features/src"
 CODEX_FEATURES_SOURCE = (
     f"https://github.com/openai/codex/blob/{CODEX_RELEASE['commit']}/"
     f"{CODEX_FEATURES_PATH}/lib.rs"
 )
+# Claude Code の設定には、公式 SDK の型定義にだけ書かれたものがある。設定リファレンスに
+# 見出しのないキーを見落とさないよう、点検の対象の版の型定義と一覧を照合する。
+# SDK の版の末尾は、対応する Claude Code の版と同じ番号になる (0.3.358 は 2.1.358)。
+CLAUDE_SDK_VERSION = "0.3.358"
 SOURCES = {
     "claude-settings": "https://code.claude.com/docs/en/settings-reference.md",
     "claude-models": "https://code.claude.com/docs/en/model-config.md",
     "claude-output-styles": "https://code.claude.com/docs/en/output-styles.md",
+    "claude-sdk": (
+        "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk/-/"
+        f"claude-agent-sdk-{CLAUDE_SDK_VERSION}.tgz"
+    ),
     "codex-settings": "https://learn.chatgpt.com/docs/config-file/config-reference.md",
     "codex-schema": "https://learn.chatgpt.com/docs/config-schema.json",
     "codex-models": "https://learn.chatgpt.com/docs/models.md",
@@ -49,6 +58,20 @@ SOURCES = {
 FEATURE_STAGES = {"UnderDevelopment", "Experimental", "Stable", "Deprecated", "Removed"}
 # features の表で、機能フラグの一覧に載らない設定の表 (ソースが名前で特別扱いする)。
 NON_FLAG_FEATURES = {"tool_registry"}
+# 公式スキーマは、任意名のキーを #[serde(flatten)] で受ける表の、値の型を書かない。
+# 補わないと、その下の設定 (permissions.<name>.credentials など) を一覧に出せない。
+# 型は公開版の codex-rs/config/src/permissions_toml.rs で確かめた。
+FLATTENED_TABLES = {
+    "PermissionsToml": {"$ref": "#/definitions/PermissionProfileToml"},
+    "FilesystemPermissionsToml": {"$ref": "#/definitions/FilesystemPermissionToml"},
+    "WorkspaceRootsToml": {"type": "boolean"},
+    "NetworkDomainPermissionsToml": {
+        "$ref": "#/definitions/NetworkDomainPermissionToml"
+    },
+    "NetworkUnixSocketPermissionsToml": {
+        "$ref": "#/definitions/NetworkUnixSocketPermissionToml"
+    },
+}
 RETIRED_MESSAGE = "公式リファレンスで廃止済みとされている設定です。"
 CONFIRMED_RETIRED_MESSAGE = "公式資料で廃止とされている設定です。"
 GENERIC_TYPES = {
@@ -61,6 +84,7 @@ GENERIC_TYPES = {
     "array",
     "object",
     "null",
+    "any",
 }
 # キーの正規表記。TOMLの裸のキーに使える文字だけの部品と、任意名・配列要素の
 # テンプレート (<id>・*・<Event>[]・hooks[]) はそのまま書き、それ以外
@@ -322,7 +346,14 @@ def is_retired(text):
 
     """
     introduction = notice_introduction(text)
-    if re.match(r"(?:removed|retired)\b", introduction, re.IGNORECASE):
+    # 「The `key` setting does nothing in v2.1.353 and later.」のように、点検した版より
+    # 前から何もしないと明記された設定も含める。条件付きの説明には一致させない。
+    if re.match(
+        r"(?:removed|retired)\b"
+        r"|the \S+ (?:setting|key) does nothing(?: in v[\d.]+ and later)?\.(?:\s|$)",
+        introduction,
+        re.IGNORECASE,
+    ):
         return True
     if not re.match(r"deprecated\b", introduction, re.IGNORECASE):
         return False
@@ -552,6 +583,168 @@ def claude_entries(text, models):
     return entries
 
 
+def sdk_setting_paths(text):
+    """公式 SDK の型定義 (Settings) から、設定のキーのパスを読む。
+
+    型定義は 1 段ごとに空白 4 個で字下げし、1 行にキーを 1 つ書く。この書式で読めない
+    キーが残れば、黙って落とさずに失敗させる。任意名 ([k: string]) は数えない。
+
+    Returns:
+        list: キーの部品の組。親が子より先に並ぶ。
+
+    Raises:
+        ValueError: 定義が見つからない、または読めないキーがあるとき。
+
+    """
+    interface = re.search(
+        r"^export declare interface Settings \{\n(.*?)^\}",
+        text.replace("\r\n", "\n"),
+        re.MULTILINE | re.DOTALL,
+    )
+    if not interface:
+        raise ValueError("公式 SDK の型定義に Settings が見つかりません")
+    body = re.sub(r"/\*.*?\*/", "", interface[1], flags=re.DOTALL)
+    body = re.sub(r"\[\w+: \w+\](?=\??:)", "", body)
+    paths = []
+    stack = []
+    for indent, name in re.findall(
+        r"""^((?: {4})+)(['"]?[\w$-]+['"]?)\??: """, body, re.MULTILINE
+    ):
+        del stack[len(indent) // 4 - 1 :]
+        stack.append(name.strip("'\""))
+        paths.append(tuple(stack))
+    count = len(re.findall(r"""[\w$'"-]\??: """, body))
+    if not paths or len(paths) != count:
+        raise ValueError(
+            f"公式 SDK の型定義の{count}個のキーのうち{len(paths)}個しか読めません"
+        )
+    return unique(paths)
+
+
+def check_sdk_settings(entries, paths, excluded):
+    """公式 SDK の型定義にある設定を、一覧か対象外の記録で説明できるか確かめる。
+
+    子の見出しがある表 (sandbox など) の子は 1 つずつ照合する。子を分けていない表の
+    中身と、親の型の記述に名前のある子は、親の項目として編集するので数えない。
+
+    Raises:
+        ValueError: 説明できない設定があるとき、または対象外の記録が古いとき。
+
+    """
+    types = {split_key(entry["key"]): entry["type_name"] for entry in entries}
+    tables = {parts[:length] for parts in types for length in range(1, len(parts))}
+    known = types.keys() | tables
+    ignored = {split_key(key) for key in excluded}
+    stale = {path for path in ignored if path in known or path not in paths}
+    unknown = [
+        path
+        for path in paths
+        if path not in known | ignored
+        and (len(path) == 1 or path[:-1] in tables)
+        and not re.search(
+            rf"(?<!\w){re.escape(path[-1])}(?!\w)", types.get(path[:-1], "")
+        )
+    ]
+    if stale:
+        raise ValueError(
+            "一覧に載ったか、公式 SDK から消えた設定です。補足の excluded から外して"
+            f"ください: {', '.join(sorted(map(format_key, stale)))}"
+        )
+    if unknown:
+        raise ValueError(
+            "公式 SDK の型定義にだけある設定です。効くファイルを確かめ、補足の settings"
+            f"か excluded に記録してください: {', '.join(map(format_key, unknown))}"
+        )
+
+
+def resolve_reference(reference, schema):
+    """スキーマの中の参照 (#/definitions/…) が指すノードを返す。
+
+    Returns:
+        dict: 参照先のノード。
+
+    """
+    target = schema
+    for part in reference.split("/")[1:]:
+        target = target[part.replace("~1", "/").replace("~0", "~")]
+    return target
+
+
+def schema_children(node):
+    """スキーマのノードの直下にある、スキーマを書ける場所をすべて挙げる。
+
+    Yields:
+        tuple: 入れ物 (辞書かリスト) と、その中の位置。
+
+    """
+    for keyword in ("properties", "definitions"):
+        children = node.get(keyword, {})
+        yield from ((children, name) for name in children)
+    for keyword in ("allOf", "anyOf", "oneOf"):
+        branches = node.get(keyword, [])
+        yield from ((branches, index) for index in range(len(branches)))
+    # 真偽値の additionalProperties は、任意名のキーを許すかどうかを表す。
+    for keyword in ("items", "additionalProperties"):
+        if isinstance(node.get(keyword), dict):
+            yield node, keyword
+
+
+def complete_schema(schema):
+    """Codex の公式スキーマを、設定をもれなくたどれる形に補う。
+
+    何でも書ける値を表す true を {} に直し、任意名の表に値の型を補う。補った後も
+    根からたどれない定義や、中身の書かれていない表が残っていれば、型のつながりが
+    ほかにも欠けている印なので生成を止める。
+
+    Raises:
+        ValueError: 値を書けない設定、補う前提と違う定義、たどれない定義、または
+            中身の分からない表があるとき。
+
+    """
+    stack = [schema]
+    while stack:
+        for holder, position in schema_children(stack.pop()):
+            if holder[position] is True:
+                holder[position] = {}
+            elif holder[position] is False:
+                raise ValueError(f"値を書けない設定がスキーマにあります: {position!r}")
+            stack.append(holder[position])
+    definitions = schema.get("definitions", {})
+    for name, value in FLATTENED_TABLES.items():
+        if name not in definitions or "additionalProperties" in definitions[name]:
+            raise ValueError(
+                f"任意名の表の定義が変わりました。型を確かめ直してください: {name}"
+            )
+        definitions[name]["additionalProperties"] = value
+    reached = set()
+    unclear = []
+    stack = [("(根)", {key: schema[key] for key in schema if key != "definitions"})]
+    while stack:
+        label, node = stack.pop()
+        reference = node.get("$ref")
+        if reference and reference not in reached:
+            reached.add(reference)
+            stack.append((reference, resolve_reference(reference, schema)))
+        if node.get("type") == "object" and not (
+            "properties" in node or "additionalProperties" in node
+        ):
+            unclear.append(label)
+        stack.extend(
+            (f"{label}/{position}", holder[position])
+            for holder, position in schema_children(node)
+        )
+    unclear.extend(
+        f"#/definitions/{name}"
+        for name in definitions
+        if f"#/definitions/{name}" not in reached
+    )
+    if unclear:
+        raise ValueError(
+            "スキーマに型のつながりが欠けた定義があります。公開版のソースで値の型を"
+            f"確かめ、FLATTENED_TABLES に足してください: {', '.join(sorted(unclear))}"
+        )
+
+
 def variants(node, schema, seen=()):
     """循環参照を防ぎながら、スキーマの参照と共用型の分岐を解決する。
 
@@ -563,9 +756,7 @@ def variants(node, schema, seen=()):
         reference = node["$ref"]
         if reference in seen:
             return [node]
-        target = schema
-        for part in reference.split("/")[1:]:
-            target = target[part.replace("~1", "/").replace("~0", "~")]
+        target = resolve_reference(reference, schema)
         resolved = variants(target, schema, seen + (reference,))
         siblings = {key: value for key, value in node.items() if key != "$ref"}
         return [
@@ -641,9 +832,7 @@ def schema_paths(node, schema, prefix=(), seen=()):
         reference = node["$ref"]
         if reference in seen:
             return
-        target = schema
-        for part in reference.split("/")[1:]:
-            target = target[part.replace("~1", "/").replace("~0", "~")]
+        target = resolve_reference(reference, schema)
         yield from schema_paths(target, schema, prefix, seen + (reference,))
         node = {key: value for key, value in node.items() if key != "$ref"}
     for keyword in ("allOf", "anyOf", "oneOf"):
@@ -664,6 +853,22 @@ def schema_paths(node, schema, prefix=(), seen=()):
         child = node.get(keyword)
         if isinstance(child, dict):
             yield from schema_paths(child, schema, prefix + (placeholder,), seen)
+
+
+def schema_types(node):
+    """参照を解決したノードの型名を返す。
+
+    Returns:
+        list: 型名。型の記載がなければ、子を持つノードは table、それ以外は any。
+
+    """
+    declared = node.get("type")
+    if declared:
+        return declared if isinstance(declared, list) else [declared]
+    has_children = node.get("properties") or isinstance(
+        node.get("additionalProperties"), dict
+    )
+    return ["table" if has_children else "any"]
 
 
 def path_shape(parts):
@@ -790,11 +995,11 @@ def legacy_values(node, schema, seen=(), *, alternative=False):
         legacy.update(value for value in node.get("enum", []) if isinstance(value, str))
     reference = node.get("$ref")
     if reference and reference not in seen:
-        target = schema
-        for part in reference.split("/")[1:]:
-            target = target[part.replace("~1", "/").replace("~0", "~")]
         legacy |= legacy_values(
-            target, schema, seen + (reference,), alternative=alternative
+            resolve_reference(reference, schema),
+            schema,
+            seen + (reference,),
+            alternative=alternative,
         )
     for keyword in ("allOf", "anyOf", "oneOf"):
         for branch in node.get(keyword, []):
@@ -884,11 +1089,7 @@ def codex_entries(text, schema, models):
             resolved_types = unique(
                 name
                 for variant in variants(node, schema)
-                for name in (
-                    variant["type"]
-                    if isinstance(variant.get("type"), list)
-                    else [variant.get("type", "table")]
-                )
+                for name in schema_types(variant)
             )
             entries[key] = metadata(
                 key,
@@ -1087,6 +1288,9 @@ def feature_stages(text):
         names = set(re.findall(r"\bStage::(\w+)", record))
         if not (key and feature and names) or names - FEATURE_STAGES:
             raise ValueError(f"機能フラグの定義を読めません: {record.strip()[:80]!r}")
+        # 対象の利用者を限ったフラグは、既定値と使える範囲が一般のフラグと変わる。
+        if set(re.findall(r"\bAudience::(\w+)", record)) - {"General"}:
+            raise ValueError(f"対象の利用者を限った機能フラグがあります: {key[1]!r}")
         if key[1] in stages or feature[1] in ids:
             raise ValueError(f"機能フラグが重複しています: {key[1]!r}")
         ids.add(feature[1])
@@ -1283,7 +1487,7 @@ def apply_supplement(catalog, supplement):
                         entry.update(choices=choices, custom=False)
                     elif entry["kind"] == "bool":
                         entry.update(choices=[True, False], custom=False)
-                    entry["default"] = "未指定"
+                    entry["default"] = record.get("default", "未指定")
                     entry["read_only"] = scope_read_only(record["scope"])
                 else:
                     # 別名の別名は、正規のキーを一段でたどれないので受け付けない。
@@ -1527,7 +1731,11 @@ def main():
             """
             return (root / name).read_text(encoding="utf-8")
 
+        with tarfile.open(root / "claude-sdk") as package:
+            types = package.extractfile("package/sdk.d.ts").read().decode("utf-8")
+        sdk_paths = sdk_setting_paths(types)
         schema = json.loads(read("codex-schema"))
+        complete_schema(schema)
         catalog = {
             "schema_version": 1,
             "verified_at": datetime.datetime.now(datetime.UTC).date().isoformat(),
@@ -1574,6 +1782,9 @@ def main():
     for provider in ("claude", "codex"):
         inherit_retired_tables(catalog[provider])
     check_keys(catalog)
+    check_sdk_settings(
+        catalog["claude"], sdk_paths, supplement["claude"].get("excluded", {})
+    )
     for line in revived(catalog, previous) + dropped(catalog, previous):
         print(line, file=sys.stderr)
     destination.parent.mkdir(exist_ok=True)

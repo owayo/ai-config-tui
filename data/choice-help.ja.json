@@ -1,5 +1,5 @@
 {
-  "verified_at": "2026-12-19",
+  "verified_at": "2026-12-25",
   "claude": [
     {
       "keys": ["model"],
@@ -22,7 +22,7 @@
       "choices": [
         {"value": "default", "description": "作業ディレクトリ内のファイルの読み取りなど、一部の操作を確認なしで実行します。"},
         {"value": "acceptEdits", "description": "ファイル編集やmkdir・mvなどの一般的なファイル操作も確認なしで許可します。"},
-        {"value": "plan", "description": "読み取りと計画を行い、計画を承認するまで編集を止めます。"},
+        {"value": "plan", "description": "調査と計画を先に行います。計画か編集を承認するまでファイル編集ツールは原則使えませんが、計画中のシェルコマンドがファイルを変えることはあります。"},
         {"value": "auto", "description": "定型の確認を省き、コマンドやネットワーク要求などは実行前に分類器が依頼との整合を調べます。ユーザー設定で指定します。"},
         {"value": "dontAsk", "description": "確認が必要な操作を自動拒否します。承認不要・許可済みの操作は実行でき、導入済みのmodが一部を許可する場合もあります。"},
         {"value": "bypassPermissions", "description": "操作ごとの権限確認を省略します。denyルールは引き続き有効です。ユーザー設定で指定します。"},
@@ -66,7 +66,7 @@
       "keys": ["sandbox.autoAllowBashIfSandboxed"],
       "source": "https://code.claude.com/docs/en/settings-reference#sandbox-autoallowbashifsandboxed",
       "choices": [
-        {"value": true, "description": "サンドボックス内で動くシェルコマンドを、権限確認なしで実行します。denyルールと、Bash(git push *)のように内容を指定したaskルールは引き続き適用されます。"},
+        {"value": true, "description": "サンドボックス内で動くシェルコマンドの多くを、権限確認なしで実行します。denyルールと、Bash(git push *)のように内容を指定したaskルールは引き続き適用されます。2.1.345以降は、autoモードでの承認には使われません。"},
         {"value": false, "description": "サンドボックス内のコマンドも通常の権限確認を通り、許可ルールと権限モードで実行が決まります。v2.1.324以降の既定値です。"}
       ]
     },
@@ -84,6 +84,22 @@
       "choices": [
         {"value": true, "description": "macOSで、作業ディレクトリから2階層以内の新しいフォルダーにリポジトリを作成・複製できます。隔離の制限が緩くなります。"},
         {"value": false, "description": "macOSで隔離中の制限を保ちます。新しいフォルダーへのgit cloneは失敗する場合があります。"}
+      ]
+    },
+    {
+      "keys": ["sandbox.limits"],
+      "source": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk/-/claude-agent-sdk-0.3.358.tgz",
+      "choices": [
+        {"value": "all", "description": "ファイル操作と通信の両方を制限します。既定値です。"},
+        {"value": "network", "description": "macOSで、通信に関わる操作だけを制限し、ファイルの読み書きは開放します。Claude Code自身のフォルダーと、denyRead・denyWrite・Read・Editの禁止ルールの対象は引き続き制限されます。"}
+      ]
+    },
+    {
+      "keys": ["sandbox.network.covers"],
+      "source": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk/-/claude-agent-sdk-0.3.358.tgz",
+      "choices": [
+        {"value": "commands", "description": "隔離したシェルコマンドの接続先だけを制限します。既定値です。"},
+        {"value": "everything", "description": "WebFetch・Claude in Chrome・言語サーバー・プラグインのプログラムの接続先も制限します。フックのコマンド・MCPサーバー・サインインの補助は対象外です。enabledがfalseでなければ、サンドボックスも有効になります。"}
       ]
     },
     {
@@ -220,9 +236,9 @@
     },
     {
       "keys": ["tui.alternate_screen"],
-      "source": "https://learn.chatgpt.com/docs/config-file/config-reference",
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
       "choices": [
-        {"value": "auto", "description": "代替画面の使用を自動で判断します。Zellijではスクロール履歴を残すため使用しません。"},
+        {"value": "auto", "description": "通常は代替画面を使います。SSHで接続した端末で、文字の選択とコピーに端末のスクロール履歴が必要な場合は使いません。既定値です。"},
         {"value": "always", "description": "常に端末の代替画面を使います。"},
         {"value": "never", "description": "代替画面を使わず、通常の端末画面に表示します。"}
       ]
@@ -372,6 +388,14 @@
       "choices": [
         {"value": "tokens", "description": "チャネルの一覧と新しい証拠を書き出した量を、推定トークン数で数えます。"},
         {"value": "messages", "description": "新しい証拠の件数で数えます。ツールの呼び出しと結果は別々に数えます。"}
+      ]
+    },
+    {
+      "keys": ["tools.image_generation.storage"],
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "choices": [
+        {"value": "codex_home", "description": "app serverのCODEX_HOMEの下に保存します。既定値です。"},
+        {"value": "workspace", "description": "既定の実行環境の作業ディレクトリに保存します。書き込めるかどうかは、その環境のファイル権限で決まります。"}
       ]
     }
   ]

@@ -221,23 +221,24 @@ fn curated_choice_explanations_match_catalog_values_and_have_official_sources() 
     let help: serde_json::Value =
         serde_json::from_str(include_str!("../data/choice-help.ja.json")).unwrap();
     assert!(!help["verified_at"].as_str().unwrap().is_empty());
-    // 公式の資料サイトと、公式リポジトリの更新履歴・リリースノートだけを出典にする。
+    // 公式の資料サイト、公式リポジトリの更新履歴・リリースノート、公式SDKの配布物だけを出典にする。
     for (name, provider, source_prefixes) in [
         (
             "claude",
             Provider::Claude,
-            [
+            &[
                 "https://code.claude.com/",
                 "https://github.com/anthropics/claude-code/",
-            ],
+                "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk/-/",
+            ][..],
         ),
         (
             "codex",
             Provider::Codex,
-            [
+            &[
                 "https://learn.chatgpt.com/",
                 "https://github.com/openai/codex/",
-            ],
+            ][..],
         ),
     ] {
         let mut seen = HashSet::new();
@@ -2702,11 +2703,14 @@ fn confirmed_statuses_show_reason_and_source_and_retired_values_can_be_removed()
         ".claude/settings.json",
         r#"{"subagentStatusLine":{"type":"command","command":"status"}}"#,
     );
-    let original = "profile = 'work'\n[features]\ncodex_hooks = true\n";
+    let original =
+        "profile = 'work'\n[features]\ncodex_hooks = true\nincremental_tools_legacy_gcp = true\n";
     let file = fixture.write(".codex/config.toml", original);
     let mut app = fixture.app();
     app.focus = Focus::Settings;
-    // 資料から消えた設定も、更新履歴で確かめた廃止として理由と出典を示す。
+    let mut terminal = Terminal::new(TestBackend::new(200, 50)).unwrap();
+    // 設定リファレンスに無く、一度の廃止から戻った設定は、非推奨として理由と出典を示す。
+    // 今の版で動くので、編集は止めない。
     let index = app
         .rows()
         .iter()
@@ -2714,17 +2718,29 @@ fn confirmed_statuses_show_reason_and_source_and_retired_values_can_be_removed()
         .unwrap();
     app.table_state.select(Some(index));
     let field = app.current_field().unwrap();
-    assert!(field.retired);
-    assert!(field.status_reason.unwrap().contains("2.1.323"));
-    let mut terminal = Terminal::new(TestBackend::new(200, 50)).unwrap();
+    assert!(field.deprecated && !field.retired);
+    assert!(field.disabled_reason().is_none());
+    assert!(field.status_reason.unwrap().contains("2.1.326"));
     terminal.draw(|frame| ui::draw(frame, &mut app)).unwrap();
     let screen = screen_text(&terminal);
     assert!(screen.contains("状態の出典"), "{screen}");
-    assert!(screen.contains("2.1.323"), "{screen}");
+    assert!(screen.contains("2.1.326"), "{screen}");
 
     app.handle_key(key(KeyCode::Char(']')));
     app.focus = Focus::Settings;
     let rows = app.rows();
+    // 資料から消えた設定も、公式の変更履歴で確かめた廃止として理由と出典を示す。
+    let index = rows
+        .iter()
+        .position(|field| field.key() == "features.incremental_tools_legacy_gcp")
+        .unwrap();
+    assert!(rows[index].retired);
+    assert!(rows[index].status_reason.unwrap().contains("0.180.0"));
+    app.table_state.select(Some(index));
+    terminal.draw(|frame| ui::draw(frame, &mut app)).unwrap();
+    let screen = screen_text(&terminal);
+    assert!(screen.contains("状態の出典"), "{screen}");
+    assert!(screen.contains("0.180.0"), "{screen}");
     let hooks = rows
         .iter()
         .find(|field| field.key() == "features.codex_hooks")
@@ -3042,6 +3058,79 @@ fn existing_named_entries_inherit_their_template_choices_and_sources() {
         .find(|field| field.key() == "model_provider")
         .unwrap();
     assert!(provider.choices.contains(&serde_json::json!("custom")));
+}
+
+#[test]
+fn settings_under_two_dynamic_names_are_typed_masked_and_saved_in_place() {
+    // 権限プロファイル名と操作名の 2 つが任意名のキー。ドットを含む名前は 1 つの部品のまま
+    // 扱い、テンプレートの型・名称を使う。秘密情報らしいキーは値が環境変数名でも隠す。
+    let fixture = Fixture::new();
+    let original = r#"[permissions.work.filesystem]
+glob_scan_max_depth = 3
+"/tmp/demo" = "read"
+
+[permissions.work.network.mitm.actions."sign.aws".aws_sigv4]
+port = 8443 # 宛先
+region = "example-region"
+secret_access_key = { env_var = "DEMO_VARIABLE" }
+
+[[permissions.work.network.mitm.actions."add.header".inject_request_headers]]
+name = "x-demo"
+secret_env_var = "DEMO_VARIABLE"
+"#;
+    fixture.write(".codex/config.toml", original);
+    let mut app = fixture.app();
+    app.handle_key(key(KeyCode::Char(']')));
+    app.focus = Focus::Settings;
+    let actions = path(&["permissions", "work", "network", "mitm", "actions"]);
+    let named = |rest: &[&str]| [actions.clone(), path(rest)].concat();
+    let rows = app.rows();
+    let field = |path: &[String]| rows.iter().find(|field| field.path == path).unwrap();
+
+    let port = field(&named(&["sign.aws", "aws_sigv4", "port"]));
+    assert_eq!(port.label, "署名し直す宛先のポート");
+    assert_eq!(port.value.as_deref(), Some("8443"));
+    assert!(!port.sensitive && !port.template && port.disabled_reason().is_none());
+    assert!(!field(&named(&["sign.aws", "aws_sigv4", "region"])).sensitive);
+    for rest in [
+        &["sign.aws", "aws_sigv4", "secret_access_key", "env_var"][..],
+        // テーブルの配列は 1 行にまとまるので、要素のキー名で隠す。
+        &["add.header", "inject_request_headers"],
+    ] {
+        let secret = field(&named(rest));
+        assert!(secret.sensitive, "{rest:?}");
+        assert!(secret.value.as_deref().unwrap().contains("DEMO_VARIABLE"));
+    }
+    // 同じ深さの任意のパスより、名前の決まった設定の定義を優先する。
+    let depth = field(&path(&[
+        "permissions",
+        "work",
+        "filesystem",
+        "glob_scan_max_depth",
+    ]));
+    assert!(depth.choices.is_empty());
+    let access = field(&path(&["permissions", "work", "filesystem", "/tmp/demo"]));
+    assert!(access.choices.contains(&serde_json::json!("read")));
+
+    let mut terminal = Terminal::new(TestBackend::new(220, 60)).unwrap();
+    for (index, row) in rows.iter().enumerate() {
+        if row.path[0] != "permissions" || row.template {
+            continue;
+        }
+        app.table_state.select(Some(index));
+        terminal.draw(|frame| ui::draw(frame, &mut app)).unwrap();
+        assert!(!screen_text(&terminal).contains("DEMO_VARIABLE"));
+    }
+
+    let config = app.config_mut().unwrap();
+    config
+        .set(&named(&["sign.aws", "aws_sigv4", "port"]), "443", false)
+        .unwrap();
+    config.save().unwrap();
+    assert_eq!(
+        fs::read_to_string(fixture.path(".codex/config.toml")).unwrap(),
+        original.replace("8443", "443")
+    );
 }
 
 #[test]
