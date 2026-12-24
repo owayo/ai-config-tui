@@ -1,5 +1,6 @@
 use ratatui::{
     Frame,
+    buffer::CellWidth,
     layout::{Constraint, Layout, Rect},
     style::{Color, Modifier, Style},
     text::{Line, Span, Text},
@@ -12,6 +13,7 @@ use similar::{ChangeTag, TextDiff};
 use crate::{
     app::{Action, App, Focus, Loaded, Modal},
     catalog::{CATALOG, key_text},
+    document::uses_crlf,
     editor::Editor,
     fields::{Field, Kind},
     profile::{Provider, expand_path},
@@ -47,10 +49,15 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
         }
         return;
     }
+    // バックアップのパスのように空白で折り返せない長い文も、末尾まで見える高さにする。
+    let status = Paragraph::new(safe(&app.status))
+        .style(Style::default().fg(if app.is_error { RED } else { ACCENT }))
+        .wrap(Wrap { trim: false });
+    let status_height = status.line_count(area.width).clamp(2, 4) as u16;
     let regions = Layout::vertical([
         Constraint::Length(3),
         Constraint::Min(6),
-        Constraint::Length(2),
+        Constraint::Length(status_height),
         Constraint::Length(2),
     ])
     .split(area);
@@ -82,12 +89,7 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
         .split(regions[1]);
     profiles(frame, app, body[0]);
     content(frame, app, body[1]);
-    frame.render_widget(
-        Paragraph::new(safe(&app.status))
-            .style(Style::default().fg(if app.is_error { RED } else { ACCENT }))
-            .wrap(Wrap { trim: false }),
-        regions[2],
-    );
+    frame.render_widget(status, regions[2]);
     frame.render_widget(Paragraph::new(" Tab ペイン  ↑↓ 移動  Enter 編集  Space 切替  Ctrl+S 保存  E 全体編集\n a 追加  / 検索  d 未設定  r 再読込  [ ] プロファイル  ? ヘルプ  q 終了")
         .style(Style::default().fg(MUTED)), regions[3]);
     if app.modal.is_some() {
@@ -181,7 +183,8 @@ fn content(frame: &mut Frame, app: &mut App, area: Rect) {
             .split(area);
         (layout[0], layout[1])
     } else {
-        let layout = Layout::vertical([Constraint::Min(4), Constraint::Length(8)]).split(area);
+        // 枠 2 行・見出し 1 行・余白 1 行に、1 項目の 2 行を足した高さを最小の端末でも残す。
+        let layout = Layout::vertical([Constraint::Min(6), Constraint::Length(8)]).split(area);
         (layout[0], layout[1])
     };
     let rows = app.rows();
@@ -633,16 +636,24 @@ fn modal(frame: &mut Frame, app: &mut App) {
                             "既存ファイルはバックアップしてから置き換えます。",
                         ));
                         lines.push(Line::from(""));
+                        // 両方とも CRLF なら、行末の CR は差分に出さない。
+                        let crlf = uses_crlf(&config.original) && uses_crlf(&config.text);
                         for change in
                             TextDiff::from_lines(&config.original, &config.text).iter_all_changes()
                         {
+                            let line = change.value().trim_end_matches('\n');
+                            let line = if crlf {
+                                line.trim_end_matches('\r')
+                            } else {
+                                line
+                            };
                             let (prefix, color) = match change.tag() {
                                 ChangeTag::Delete => ("- ", RED),
                                 ChangeTag::Insert => ("+ ", ACCENT),
                                 ChangeTag::Equal => ("  ", MUTED),
                             };
                             lines.push(Line::from(Span::styled(
-                                format!("{prefix}{}", safe(change.value()).trim_end_matches('\n')),
+                                format!("{prefix}{}", safe(line)),
                                 Style::default().fg(color),
                             )));
                         }
@@ -694,12 +705,21 @@ fn modal(frame: &mut Frame, app: &mut App) {
                 parts[1],
             );
         }
-        Modal::Help => {
+        Modal::Help { scroll } => {
             let area = popup(frame.area(), 82, 23);
             frame.render_widget(Clear, area);
             frame.render_widget(panel("キーボード操作", true), area);
-            frame.render_widget(Paragraph::new("Tab / ← →     プロファイルと設定のペインを切替\n↑↓ / j k      選択を移動（PgUp / PgDn: 10件移動）\n[ / ]         前 / 次のプロファイルへ移動\nEnter / e     選択した設定を編集\nSpace         真偽値を切替\nE / F4        JSON / TOML全体を編集\nd             設定キーを削除して未設定に戻す\nCtrl+S / s    差分を確認して選択中のファイルを保存\nr             ファイルを再読み込み\n/             キー・説明で検索（Esc: 検索解除）\na             プロファイルを追加（Ctrl+Sで登録）\nx             プロファイルの登録解除（左ペインで操作）\nh             値のマスクを切替\nq / Ctrl+C    終了（未保存の変更があれば確認）\n\n編集画面: Ctrl+Sで反映、Escでキャンセル。\n文字列は引用符不要。配列などはJSON / TOMLで入力。\n全体編集・編集画面・保存差分には秘密情報も表示されます。\n\nEnter / Esc: 閉じる")
-                .style(Style::default().fg(TEXT)).wrap(Wrap { trim: false }), area.inner(ratatui::layout::Margin::new(2, 1)));
+            let inner = area.inner(ratatui::layout::Margin::new(2, 1));
+            let help = Paragraph::new("Tab / ← →     プロファイルと設定のペインを切替\n↑↓ / j k      選択を移動（PgUp / PgDn: 10件移動）\n[ / ]         前 / 次のプロファイルへ移動\nEnter / e     選択した設定を編集\nSpace         真偽値を切替\nE / F4        JSON / TOML全体を編集\nd             設定キーを削除して未設定に戻す\nCtrl+S / s    差分を確認して選択中のファイルを保存\nr             ファイルを再読み込み\n/             キー・説明で検索（Esc: 検索解除）\na             プロファイルを追加（Ctrl+Sで登録）\nx             プロファイルの登録解除（左ペインで操作）\nh             値のマスクを切替\nq / Ctrl+C    終了（未保存の変更があれば確認）\n\n編集画面: Ctrl+Sで反映、Escでキャンセル。\n文字列は引用符不要。配列などはJSON / TOMLで入力。\n全体編集・編集画面・保存差分には秘密情報も表示されます。\n\nEnter / Esc: 閉じる   ↑↓: スクロール")
+                .style(Style::default().fg(TEXT))
+                .wrap(Wrap { trim: false });
+            // 小さな端末では収まらないので、確認画面と同じく送って読めるようにする。
+            let max_scroll = help
+                .line_count(inner.width)
+                .saturating_sub(inner.height as usize)
+                .min(u16::MAX as usize) as u16;
+            *scroll = (*scroll).min(max_scroll);
+            frame.render_widget(help.scroll((*scroll, 0)), inner);
         }
     }
     app.modal = Some(modal);
@@ -757,15 +777,20 @@ fn draw_editor(frame: &mut Frame, editor: &mut Editor, area: Rect) {
 
 /// 行のうち、表示幅で `left` から `width` 列ぶんを切り出す。
 fn visible_columns(line: &str, left: usize, width: usize) -> String {
+    if line.is_ascii() {
+        return line.chars().skip(left).take(width).collect();
+    }
     let mut column = 0;
     let mut visible = String::new();
-    for character in line.chars() {
+    // 絵文字の合成 (ZWJ・肌の色) は文字ごとの幅の合計が表示幅より大きいので、描画と同じく
+    // 書記素ごとに数える。
+    for grapheme in Span::raw(line).styled_graphemes(Style::default()) {
         if column >= left + width {
             break;
         }
-        let size = unicode_width::UnicodeWidthChar::width(character).unwrap_or(0);
+        let size = usize::from(grapheme.symbol.cell_width());
         if column >= left {
-            visible.push(character);
+            visible.push_str(grapheme.symbol);
         } else if column + size > left {
             visible.extend(std::iter::repeat_n(' ', column + size - left));
         }
@@ -795,13 +820,10 @@ fn short_path(path: &std::path::Path, app: &App) -> String {
 }
 
 fn safe(text: &str) -> String {
-    text.chars()
-        .map(|character| {
-            if character.is_control() && character != '\n' {
-                '�'
-            } else {
-                character
-            }
-        })
-        .collect()
+    // 改行は CRLF も改行として残し、字下げのタブは入力欄と同じ幅の空白で見せる。ほかの
+    // 制御文字は置き換える。
+    text.replace("\r\n", "\n").replace('\t', "    ").replace(
+        |character: char| character.is_control() && character != '\n',
+        "�",
+    )
 }

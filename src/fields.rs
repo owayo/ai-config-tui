@@ -69,7 +69,8 @@ impl Field {
         catalog::key_text(&self.path)
     }
     pub fn display_value(&self) -> String {
-        self.value.as_deref().unwrap_or("未設定").replace('\n', " ")
+        let value = self.value.as_deref().unwrap_or("未設定");
+        value.replace("\r\n", "\n").replace('\n', " ")
     }
     pub fn matches_query(&self, query: &str) -> bool {
         if query.is_empty() {

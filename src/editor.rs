@@ -1,5 +1,5 @@
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
-use unicode_width::UnicodeWidthStr;
+use ratatui::{buffer::CellWidth, style::Style, text::Span};
 
 #[derive(Clone, Debug)]
 pub struct Editor {
@@ -149,9 +149,17 @@ impl Editor {
     }
 
     pub fn visual_col(&self) -> usize {
-        self.lines[self.row][..self.byte_offset()]
+        let prefix = self.lines[self.row][..self.byte_offset()]
             .replace('\t', "    ")
-            .width()
+            .replace(char::is_control, "�");
+        if prefix.is_ascii() {
+            return prefix.len();
+        }
+        // 描画と同じく書記素ごとの幅を足す。文字列全体の幅は、半角カナの濁点や合字でずれる。
+        Span::raw(prefix)
+            .styled_graphemes(Style::default())
+            .map(|grapheme| usize::from(grapheme.symbol.cell_width()))
+            .sum()
     }
     fn byte_offset(&self) -> usize {
         self.lines[self.row]

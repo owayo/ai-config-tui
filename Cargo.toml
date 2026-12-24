@@ -25,10 +25,12 @@ serde_json = { version = "1.0.157", features = ["preserve_order", "arbitrary_pre
 similar = "3.2.1"
 tempfile = "3.27.0"
 toml_edit = { version = "0.25.21", features = ["serde"] }
-unicode-width = "0.2.3"
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2.191"
+
+[dev-dependencies]
+unicode-width = "0.2.3"
 
 [profile.release]
 lto = true

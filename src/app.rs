@@ -57,7 +57,9 @@ pub enum Modal {
         action: Action,
         scroll: u16,
     },
-    Help,
+    Help {
+        scroll: u16,
+    },
 }
 
 pub struct PickOption {
@@ -274,7 +276,7 @@ impl App {
                     false,
                 );
             }
-            KeyCode::Char('?') | KeyCode::F(1) => self.modal = Some(Modal::Help),
+            KeyCode::Char('?') | KeyCode::F(1) => self.modal = Some(Modal::Help { scroll: 0 }),
             _ => {}
         }
     }
@@ -465,14 +467,16 @@ impl App {
                 }
                 editor.handle(key, false);
             }
-            Modal::Help => {
-                if matches!(
-                    key.code,
-                    KeyCode::Esc | KeyCode::Enter | KeyCode::Char('?') | KeyCode::Char('q')
-                ) {
-                    return;
+            Modal::Help { scroll } => match key.code {
+                KeyCode::Esc | KeyCode::Enter | KeyCode::Char('?') | KeyCode::Char('q') => return,
+                KeyCode::Down | KeyCode::PageDown | KeyCode::Char('j') => {
+                    *scroll = scroll.saturating_add(5);
                 }
-            }
+                KeyCode::Up | KeyCode::PageUp | KeyCode::Char('k') => {
+                    *scroll = scroll.saturating_sub(5);
+                }
+                _ => {}
+            },
             Modal::Confirm { action, scroll } => {
                 if matches!(key.code, KeyCode::Esc | KeyCode::Char('n')) {
                     return;

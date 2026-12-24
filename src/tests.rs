@@ -1625,6 +1625,37 @@ fn editor_scrolling_keeps_the_cursor_right_after_wide_characters_and_long_lines(
 }
 
 #[test]
+fn editor_shows_the_text_and_cursor_after_characters_drawn_as_one_symbol() {
+    // 合成した絵文字や半角カナの濁点は、文字ごとの幅の合計や文字列全体の幅が、描画の幅と
+    // 一致しない。横にスクロールしてもしなくても、カーソルの左に直前の文字が見える。
+    for symbol in [
+        "👨\u{200d}👩\u{200d}👧",
+        "👍🏽",
+        "⚠\u{fe0f}",
+        "1\u{fe0f}\u{20e3}",
+        "ｶﾞ",
+    ] {
+        for count in [20, 40] {
+            let fixture = Fixture::new();
+            let mut app = fixture.app();
+            app.handle_key(key(KeyCode::Char('E')));
+            let Some(Modal::Edit { editor, .. }) = &mut app.modal else {
+                panic!("expected editor")
+            };
+            *editor = Editor::new(&format!("{}END", symbol.repeat(count)));
+            let mut terminal = Terminal::new(TestBackend::new(61, 16)).unwrap();
+            terminal.draw(|frame| ui::draw(frame, &mut app)).unwrap();
+            let cursor = terminal.get_cursor_position().unwrap();
+            let buffer = terminal.backend().buffer();
+            let left = (cursor.x - 3..cursor.x)
+                .map(|x| buffer[(x, cursor.y)].symbol())
+                .collect::<String>();
+            assert_eq!(left, "END", "{symbol} × {count}");
+        }
+    }
+}
+
+#[test]
 fn secrets_inside_values_that_are_not_split_into_rows_are_masked() {
     // 一覧が子の行に分けない値 (子の定義がないオブジェクト、配列、テーブルの配列) の中の
     // 秘密情報も、hを押すまで伏せる。
@@ -1990,6 +2021,75 @@ fn tui_renders_all_dialogs_and_responsive_sizes() {
     }
     app.focus = Focus::Settings;
     assert!(matches!(app.documents[0], Loaded::Ready(_)));
+}
+
+#[test]
+fn settings_and_help_can_be_read_at_the_minimum_terminal_size() {
+    // README で最小としている 60 列×16 行でも、選択中の設定が見え、ヘルプを最後まで送れる。
+    let fixture = Fixture::new();
+    let mut app = fixture.app();
+    let settings = screen(&mut app, 60, 16);
+    assert!(settings.contains("› model"), "{settings}");
+    app.handle_key(key(KeyCode::Char('?')));
+    let top = screen(&mut app, 60, 16);
+    let mut help = top.clone();
+    for _ in 0..5 {
+        app.handle_key(key(KeyCode::Down));
+        help.push_str(&screen(&mut app, 60, 16));
+    }
+    for text in ["値のマスクを切替", "Enter / Esc: 閉じる"] {
+        assert!(help.contains(text), "{help}");
+    }
+    // 末尾を越えて送った分は数えず、同じ回数以内で先頭へ戻る。
+    for _ in 0..5 {
+        app.handle_key(key(KeyCode::Up));
+    }
+    assert_eq!(screen(&mut app, 60, 16), top);
+}
+
+#[test]
+fn the_whole_backup_path_is_visible_after_saving() {
+    let path = "/home/example/.local/state/ai-config-tui/backups/0123456789abcdef-settings.json-AbCdEf.bak";
+    for (width, height) in [(60, 16), (80, 24), (150, 40)] {
+        let fixture = Fixture::new();
+        let mut app = fixture.app();
+        app.status = format!("保存しました · バックアップ: {path}");
+        let screen = screen(&mut app, width, height);
+        let joined = screen.lines().map(str::trim_end).collect::<String>();
+        assert!(joined.contains(path), "{width}x{height}\n{screen}");
+        assert!(screen.contains("› model"), "{screen}");
+    }
+}
+
+#[test]
+fn crlf_and_tabs_are_not_shown_as_replacement_characters() {
+    // 値の中の改行とタブも、保存差分の行末と字下げも、「�」にせず読める形で見せる。
+    let fixture = Fixture::new();
+    fixture.write(
+        ".codex/config.toml",
+        "developer_instructions = \"\"\"\r\none\r\n\ttwo\"\"\"\r\n",
+    );
+    let mut app = fixture.app();
+    app.handle_key(key(KeyCode::Char(']')));
+    app.query = "developer_instructions".into();
+    let list = screen(&mut app, 160, 40);
+    assert!(list.contains("one     two"), "{list}");
+    assert!(!list.contains('�'), "{list}");
+
+    for original in [
+        "{\r\n  \"model\": \"a\"\r\n}\r\n",
+        "{\n\t\"model\": \"a\"\n}\n",
+    ] {
+        let fixture = Fixture::new();
+        fixture.write(".claude/settings.json", original);
+        let mut app = fixture.app();
+        let config = app.config_mut().unwrap();
+        config.set(&path(&["language"]), "ja", true).unwrap();
+        app.handle_key(control('s'));
+        let diff = screen(&mut app, 80, 24);
+        assert!(diff.contains("+   \"language\": \"ja\""), "{diff}");
+        assert!(!diff.contains('�'), "{diff}");
+    }
 }
 
 fn select_field(app: &mut App, name: &str) {
