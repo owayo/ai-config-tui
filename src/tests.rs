@@ -1843,6 +1843,53 @@ fn undo_history_keeps_only_the_latest_thirty_edits() {
 }
 
 #[test]
+fn the_selected_setting_stays_selected_when_rows_above_it_change() {
+    // 廃止の項目は、値があるときだけ一覧の先頭に出る。取り消し・再読み込み・全体編集で行が
+    // 増えても、選んでいた設定から動かない。
+    let name = "hide_agent_reasoning";
+    let without = "hide_agent_reasoning = true\n";
+    let with = "profile = 'work'\nhide_agent_reasoning = true\n";
+    let open = |fixture: &Fixture, text: &str| {
+        fixture.write(".codex/config.toml", text);
+        let mut app = fixture.app();
+        app.handle_key(key(KeyCode::Char(']')));
+        app
+    };
+    let select = |app: &mut App| {
+        let index = app.rows().iter().position(|field| field.key() == name);
+        app.table_state.select(index);
+    };
+
+    let fixture = Fixture::new();
+    let mut app = open(&fixture, with);
+    let config = app.config_mut().unwrap();
+    config.remove(&path(&["profile"])).unwrap();
+    assert_eq!(config.text, without);
+    select(&mut app);
+    app.handle_key(key(KeyCode::Char('u')));
+    assert_eq!(app.config().unwrap().text, with);
+    assert_eq!(app.current_field().unwrap().key(), name);
+
+    let mut app = open(&fixture, without);
+    select(&mut app);
+    fixture.write(".codex/config.toml", with);
+    app.handle_key(key(KeyCode::Char('r')));
+    assert_eq!(app.config().unwrap().text, with);
+    assert_eq!(app.current_field().unwrap().key(), name);
+
+    let mut app = open(&fixture, without);
+    select(&mut app);
+    app.handle_key(key(KeyCode::Char('E')));
+    let Some(Modal::Edit { editor, .. }) = &mut app.modal else {
+        panic!("expected editor")
+    };
+    *editor = Editor::new(with);
+    app.handle_key(control('s'));
+    assert_eq!(app.config().unwrap().text, with);
+    assert_eq!(app.current_field().unwrap().key(), name);
+}
+
+#[test]
 fn editor_line_shortcuts_cut_at_character_boundaries() {
     // Ctrl+K はカーソルから行末まで、Ctrl+U は行頭からカーソルまでを消す。
     // 日本語の途中でもバイト位置ではなく文字の境界で切る。

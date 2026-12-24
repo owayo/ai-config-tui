@@ -262,8 +262,9 @@ impl App {
             }
             KeyCode::Char('h') => self.reveal = !self.reveal,
             KeyCode::Char('u') => {
+                let selected = self.current_field().map(|field| field.path.clone());
                 let undone = self.config_mut().is_some_and(Config::undo);
-                self.clamp_selection();
+                self.restore_selection(selected);
                 self.message(
                     if undone {
                         "変更を1つ取り消しました"
@@ -374,6 +375,7 @@ impl App {
                     return;
                 }
                 if apply || (key.code == KeyCode::Enter && *plain) {
+                    let selected = self.current_field().map(|field| field.path.clone());
                     let result = if let Some(config) = self.config_mut() {
                         if let Some(path) = path {
                             config.set(path, &editor.text(), *plain)
@@ -386,7 +388,7 @@ impl App {
                     match result {
                         Ok(()) => {
                             self.message("変更を反映しました。Ctrl+Sでファイルへ保存します", false);
-                            self.clamp_selection();
+                            self.restore_selection(selected);
                             return;
                         }
                         Err(problem) => *error = Some(format!("{problem:#}")),
@@ -775,9 +777,10 @@ impl App {
         }
     }
     fn reload(&mut self) {
+        let selected = self.current_field().map(|field| field.path.clone());
         self.documents[self.selected] = Loaded::Pending;
         self.ensure_loaded();
-        self.clamp_selection();
+        self.restore_selection(selected);
         let error = match &self.documents[self.selected] {
             Loaded::Ready(config) => config.error.as_deref(),
             Loaded::Failed(error) => Some(error.as_str()),
@@ -786,6 +789,13 @@ impl App {
         match error {
             Some(error) => self.message(format!("再読み込みエラー: {error}"), true),
             None => self.message("ファイルを再読み込みしました", false),
+        }
+    }
+    /// 行が増減しても、選んでいた設定を選んだままにする。
+    fn restore_selection(&mut self, path: Option<Vec<String>>) {
+        match path.and_then(|path| self.rows().iter().position(|field| field.path == path)) {
+            Some(index) => self.table_state.select(Some(index)),
+            None => self.clamp_selection(),
         }
     }
     fn clamp_selection(&mut self) {
