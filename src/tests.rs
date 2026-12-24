@@ -555,6 +555,11 @@ fn removing_toml_keys_keeps_standalone_and_inline_comments() {
             vec!["tui", "notifications"],
             "# ドット付きキーの注記",
         ),
+        (
+            "mcp_servers.work = {\n  # 次がドット付きキーの注記\n  command = 'x',\n  env.FOO = 'y',\n}\n",
+            vec!["mcp_servers", "work", "command"],
+            "# 次がドット付きキーの注記",
+        ),
     ] {
         let fixture = Fixture::new();
         let mut config = fixture.config(Provider::Codex, original);
@@ -1724,6 +1729,83 @@ fn crlf_files_keep_their_line_endings_in_item_and_whole_document_edits() {
     app.handle_key(control('s'));
     assert!(app.modal.is_none());
     assert!(!app.config().unwrap().dirty());
+}
+
+#[test]
+fn editing_a_string_keeps_the_line_breaks_inside_it() {
+    // 入力欄は LF で開き、反映する値は元の改行に合わせる。CRLF のファイルでは書き出しで LF が
+    // CRLF に変わるので、複数行でもエスケープでも値が変わらないことを確かめる。
+    let codex = ".codex/config.toml";
+    for (file, original, name, expected) in [
+        (
+            codex,
+            "model = 'a'\r\ndeveloper_instructions = \"\"\"\r\none\r\ntwo\"\"\"\r\n",
+            "developer_instructions",
+            "oneX\r\ntwoY",
+        ),
+        (
+            codex,
+            "model = 'a'\r\ndeveloper_instructions = '''\r\none\r\ntwo''' # 注記\r\n",
+            "developer_instructions",
+            "oneX\r\ntwoY",
+        ),
+        (
+            codex,
+            "model = 'a'\r\ndeveloper_instructions = \"one\\ntwo\"\r\n",
+            "developer_instructions",
+            "oneX\ntwoY",
+        ),
+        (
+            codex,
+            "developer_instructions = \"one\\r\\ntwo\"\n",
+            "developer_instructions",
+            "oneX\r\ntwoY",
+        ),
+        (
+            ".claude/settings.json",
+            "{\n  \"note\": \"one\\r\\ntwo\"\n}\n",
+            "note",
+            "oneX\r\ntwoY",
+        ),
+    ] {
+        let fixture = Fixture::new();
+        fixture.write(file, original);
+        let mut app = fixture.app();
+        if file == codex {
+            app.handle_key(key(KeyCode::Char(']')));
+        }
+        // 変えずに反映すれば、引用符とエスケープの表記も残る。
+        select_field(&mut app, name);
+        app.handle_key(control('s'));
+        assert_eq!(app.config().unwrap().text, original);
+
+        select_field(&mut app, name);
+        app.handle_key(key(KeyCode::End));
+        app.handle_key(key(KeyCode::Char('X')));
+        app.handle_key(KeyEvent::new(KeyCode::End, KeyModifiers::CONTROL));
+        app.handle_key(key(KeyCode::Char('Y')));
+        app.handle_key(control('s'));
+        let config = app.config().unwrap();
+        let value = match config.parsed.as_ref().unwrap() {
+            Parsed::Json(root) => root[name].as_str(),
+            Parsed::Toml(root) => root[name].as_str(),
+        };
+        assert_eq!(value, Some(expected), "{:?}", config.text);
+        assert_eq!(
+            document::uses_crlf(&config.text),
+            document::uses_crlf(original)
+        );
+        assert_eq!(config.text.contains("注記"), original.contains("注記"));
+    }
+    // CR が単独で混ざる値は LF にそろえると戻せないので、そのまま開いて変えずに反映する。
+    let fixture = Fixture::new();
+    let original = "model = 'a'\r\ndeveloper_instructions = \"one\\r\\r\\ntwo\"\r\n";
+    fixture.write(codex, original);
+    let mut app = fixture.app();
+    app.handle_key(key(KeyCode::Char(']')));
+    select_field(&mut app, "developer_instructions");
+    app.handle_key(control('s'));
+    assert_eq!(app.config().unwrap().text, original);
 }
 
 #[test]

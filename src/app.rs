@@ -650,6 +650,11 @@ impl App {
                 .any(|value| value.as_str() == Some(&text))
         {
             serde_json::to_string(&text).unwrap_or(text)
+        } else if self
+            .config()
+            .is_some_and(|config| config.string_uses_crlf(&field.path))
+        {
+            text.replace("\r\n", "\n")
         } else {
             text
         };

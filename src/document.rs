@@ -79,7 +79,7 @@ impl Config {
         // 書き出し (serde_json・toml_edit) と全体編集は LF で行を分ける。改行がすべて
         // CRLF のファイルでは、触っていない行の改行まで書き換えないよう CRLF に戻す。
         let text = if uses_crlf(&self.text) {
-            text.replace("\r\n", "\n").replace('\n', "\r\n")
+            to_crlf(&text)
         } else {
             text
         };
@@ -113,6 +113,9 @@ impl Config {
             .parsed
             .clone()
             .ok_or_else(|| anyhow::anyhow!("全体編集で構文を修正してください"))?;
+        // 文字列は LF で編集する。元の値の改行がすべて CRLF なら、反映する値も CRLF に戻す。
+        let restored = (plain_string && self.string_uses_crlf(path)).then(|| to_crlf(value));
+        let value = restored.as_deref().unwrap_or(value);
         match &mut parsed {
             Parsed::Json(root) => {
                 let value = if plain_string {
@@ -146,10 +149,31 @@ impl Config {
                 {
                     return Ok(());
                 }
+                let value = match value.as_str() {
+                    Some(text) if plain_string && uses_crlf(&self.text) => crlf_toml_string(text)?,
+                    _ => value,
+                };
                 let _ = set_toml(root.as_table_mut(), path, Some(value))?;
             }
         }
         self.apply_edit(parsed)
+    }
+
+    /// 文字列の値の改行がすべて CRLF か。入力欄を LF で開くかどうかの判定にも使う。
+    /// 単独の CR が混ざる値は、LF にそろえると元へ戻せないので含めない。
+    pub fn string_uses_crlf(&self, path: &[String]) -> bool {
+        match &self.parsed {
+            Some(Parsed::Json(root)) => path
+                .iter()
+                .try_fold(root, |item, key| item.get(key))
+                .and_then(Json::as_str),
+            Some(Parsed::Toml(root)) => path
+                .iter()
+                .try_fold(root.as_item(), |item, key| item.get(key))
+                .and_then(Item::as_str),
+            None => None,
+        }
+        .is_some_and(|value| uses_crlf(value) && !value.replace("\r\n", "").contains('\r'))
     }
 
     pub fn remove(&mut self, path: &[String]) -> Result<()> {
@@ -191,6 +215,10 @@ impl Config {
 /// 改行がすべて CRLF か。改行のない文や、LF が混ざる文では false。
 pub fn uses_crlf(text: &str) -> bool {
     text.contains("\r\n") && text.matches('\n').count() == text.matches("\r\n").count()
+}
+
+fn to_crlf(text: &str) -> String {
+    text.replace("\r\n", "\n").replace('\n', "\r\n")
 }
 
 pub fn parse(provider: Provider, text: &str) -> Result<Parsed> {
@@ -269,6 +297,21 @@ fn set_json(root: &mut Json, path: &[String], value: Option<Json>) -> Result<()>
         set_json(object.get_mut(key).expect("key exists"), rest, value)?;
     }
     Ok(())
+}
+
+/// 改行がすべて CRLF の文書に入れる文字列。書き出しで LF は CRLF に変わるため、複数行の表記で
+/// 内容が変わらないのは、改行がすべて CRLF の値だけ。ほかの値は 1 行のエスケープ表記にする。
+fn crlf_toml_string(value: &str) -> Result<Toml> {
+    if !value.contains('\n') {
+        return Ok(Toml::from(value));
+    }
+    if uses_crlf(value) {
+        return Ok(Toml::from(value.replace("\r\n", "\n")));
+    }
+    // JSON の文字列は、エスケープされない DEL を除けば TOML の基本文字列としても読める。
+    Ok(serde_json::to_string(value)?
+        .replace('\u{7f}', "\\u007F")
+        .parse()?)
 }
 
 /// 単一の値どうしが同じ型・同じ内容か。表記 (引用符・エスケープ・数値の書き方) は比べない。
@@ -356,6 +399,8 @@ fn remove_toml_key(table: &mut dyn TableLike, key: &str) -> Option<String> {
     }
     if let Some((mut key, item)) = table.iter_mut().nth(index) {
         let decor = match item {
+            // ドット付きキーの前置きは末尾のキーに付くので、親のキーに足しても書き出されない。
+            Item::Value(Toml::InlineTable(table)) if table.is_dotted() => None,
             Item::Value(_) => Some(key.leaf_decor_mut()),
             Item::Table(table) if !table.is_implicit() && !table.is_dotted() => {
                 Some(table.decor_mut())
