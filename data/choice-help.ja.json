@@ -1,5 +1,5 @@
 {
-  "verified_at": "2026-12-25",
+  "verified_at": "2026-12-26",
   "claude": [
     {
       "keys": ["model"],
@@ -91,15 +91,15 @@
       "source": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk/-/claude-agent-sdk-0.3.358.tgz",
       "choices": [
         {"value": "all", "description": "ファイル操作と通信の両方を制限します。既定値です。"},
-        {"value": "network", "description": "macOSで、通信に関わる操作だけを制限し、ファイルの読み書きは開放します。Claude Code自身のフォルダーと、denyRead・denyWrite・Read・Editの禁止ルールの対象は引き続き制限されます。"}
+        {"value": "network", "description": "macOSで、通信に関わる操作だけを制限し、ファイルの読み書きは開放します。Claude Code自身のフォルダーと、denyRead・denyWrite・Read・Editの禁止ルールの対象は引き続き制限されます。管理者設定がある場合、ユーザー設定からは指定できません。"}
       ]
     },
     {
       "keys": ["sandbox.network.covers"],
       "source": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk/-/claude-agent-sdk-0.3.358.tgz",
       "choices": [
-        {"value": "commands", "description": "隔離したシェルコマンドの接続先だけを制限します。既定値です。"},
-        {"value": "everything", "description": "WebFetch・Claude in Chrome・言語サーバー・プラグインのプログラムの接続先も制限します。フックのコマンド・MCPサーバー・サインインの補助は対象外です。enabledがfalseでなければ、サンドボックスも有効になります。"}
+        {"value": "commands", "description": "macOSで、隔離したシェルコマンドの接続先だけを制限します。既定値です。"},
+        {"value": "everything", "description": "macOSで、WebFetch・Claude in Chrome・言語サーバー・プラグインのプログラムの接続先も制限します。フックのコマンド・MCPサーバー・サインインの補助は対象外です。enabledがfalseでなければ、サンドボックスも有効になります。"}
       ]
     },
     {
@@ -120,13 +120,86 @@
       ]
     },
     {
+      "keys": ["defaultShell"],
+      "source": "https://code.claude.com/docs/en/settings-reference#defaultshell",
+      "choices": [
+        {"value": "bash", "description": "「!」で入力したコマンドをBashで実行します。"},
+        {"value": "powershell", "description": "「!」で入力したコマンドをPowerShellで実行します。PowerShellツールを有効にする必要があります。"}
+      ]
+    },
+    {
+      "keys": ["workflowSizeGuideline"],
+      "source": "https://code.claude.com/docs/en/settings-reference#workflowsizeguideline",
+      "choices": [
+        {"value": "unrestricted", "description": "エージェント数の目安を設けず、作業に合わせて決めます。"},
+        {"value": "small", "description": "エージェント数を5未満にするよう促します。"},
+        {"value": "medium", "description": "エージェント数を10未満にするよう促します。"},
+        {"value": "large", "description": "エージェント数を50未満にするよう促します。"}
+      ]
+    },
+    {
+      "keys": ["timeFormat"],
+      "source": "https://code.claude.com/docs/en/settings-reference#timeformat",
+      "choices": [
+        {"value": "auto", "description": "表示箇所ごとの標準書式を使います。ターン終了時の時刻はロケールに従います。"},
+        {"value": "12-hour", "description": "12時間制で表示します。"},
+        {"value": "24-hour", "description": "24時間制で表示します。"},
+        {"value": "24-hour-utc", "description": "協定世界時の24時間制で、分の後ろにZを付けます。timeZoneの指定は使いません。"}
+      ]
+    },
+    {
+      "keys": ["tui"],
+      "source": "https://code.claude.com/docs/en/settings-reference#tui",
+      "choices": [
+        {"value": "default", "description": "従来の端末のメイン画面に描画します。未設定の場合はClaude Codeが表示方式を選びます。"},
+        {"value": "fullscreen", "description": "端末の代替画面を使い、スクロール履歴をアプリ側で管理します。"}
+      ]
+    },
+    {
+      "keys": ["viewMode"],
+      "source": "https://code.claude.com/docs/en/settings-reference#viewmode",
+      "choices": [
+        {"value": "default", "description": "ツールの出力を省略して会話を表示します。"},
+        {"value": "verbose", "description": "ツールの出力を省略せずに表示します。"},
+        {"value": "focus", "description": "最後の依頼、変更量を含むツール実行の要約、最終回答だけを表示します。端末ではfullscreenが必要です。"}
+      ]
+    },
+    {
+      "keys": ["autoUpdatesChannel"],
+      "source": "https://code.claude.com/docs/en/settings-reference#autoupdateschannel",
+      "choices": [
+        {"value": "latest", "description": "最新のリリースに更新します。"},
+        {"value": "stable", "description": "通常は約1週間前の版に更新し、重大な不具合が見つかったリリースは飛ばします。"}
+      ]
+    },
+    {
+      "keys": ["dialogExpiry"],
+      "source": "https://code.claude.com/docs/en/settings-reference#dialogexpiry",
+      "choices": [
+        {"value": "60s", "description": "応答期限を60秒にします。"},
+        {"value": "5m", "description": "応答期限を5分にします。既定値です。"},
+        {"value": "10m", "description": "応答期限を10分にします。"},
+        {"value": "never", "description": "応答期限を設けません。"}
+      ]
+    },
+    {
+      "keys": ["askUserQuestionTimeout"],
+      "source": "https://code.claude.com/docs/en/settings-reference#askuserquestiontimeout",
+      "choices": [
+        {"value": "60s", "description": "操作がないまま60秒経つと、選択済みの回答で続行します。"},
+        {"value": "5m", "description": "操作がないまま5分経つと、選択済みの回答で続行します。"},
+        {"value": "10m", "description": "操作がないまま10分経つと、選択済みの回答で続行します。"},
+        {"value": "never", "description": "時間切れで続行せず、回答を待ちます。既定値です。"}
+      ]
+    },
+    {
       "keys": ["maxEffortLevel"],
       "source": "https://code.claude.com/docs/en/settings-reference#maxeffortlevel",
       "choices": [
-        {"value": "low", "description": "lowを上限にします。より高いレベルを指定しても、lowで動きます。"},
-        {"value": "medium", "description": "mediumを上限にします。より高いレベルを指定しても、mediumで動きます。"},
-        {"value": "high", "description": "highを上限にします。より高いレベルを指定しても、highで動きます。"},
-        {"value": "xhigh", "description": "xhighを上限にします。より高いレベルを指定しても、xhighで動きます。"},
+        {"value": "low", "description": "クライアント側の上限をlowにします。一部のリクエストは上限を超えることがあります。"},
+        {"value": "medium", "description": "クライアント側の上限をmediumにします。一部のリクエストは上限を超えることがあります。"},
+        {"value": "high", "description": "クライアント側の上限をhighにします。一部のリクエストは上限を超えることがあります。"},
+        {"value": "xhigh", "description": "クライアント側の上限をxhighにします。一部のリクエストは上限を超えることがあります。"},
         {"value": "max", "description": "この設定では上限を設けません。"}
       ]
     }
@@ -171,6 +244,72 @@
         {"value": "xhigh", "description": "highより高い推論レベルです。対応するモデルで使え、時間とトークンの消費が増えます。"},
         {"value": "max", "description": "さらに高い推論レベルです。モデルが対応する場合に使え、深い分析に時間とトークンを使います。"},
         {"value": "ultra", "description": "複数のサブエージェントを使って複雑な作業を進めるモードです。利用できるモデル・クライアントに制約があります。"}
+      ]
+    },
+    {
+      "keys": ["model_reasoning_effort", "plan_mode_reasoning_effort"],
+      "source": "https://learn.chatgpt.com/docs/long-running-work#app-use-persistent-mode",
+      "choices": [
+        {"value": "persistent", "description": "GPT-6.3 Astraなど対応モデルで、目標に向けて長時間の作業を続けるモードです。トークン消費が大きく増えることがあります。接続先やアカウントによっては使えません。"}
+      ]
+    },
+    {
+      "keys": ["model_auto_compact_token_limit_scope"],
+      "source": "https://learn.chatgpt.com/docs/config-file/config-reference",
+      "choices": [
+        {"value": "total", "description": "現在のコンテキスト全体を自動圧縮の判定に使います。既定値です。"},
+        {"value": "body_after_prefix", "description": "前の圧縮から引き継いだ先頭部分を除き、その後に増えた分だけを数えます。"}
+      ]
+    },
+    {
+      "keys": ["cli_auth_credentials_store"],
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "choices": [
+        {"value": "file", "description": "CLIの認証情報をCODEX_HOME内のauth.jsonに保存します。"},
+        {"value": "keyring", "description": "OSのキーリングに保存します。キーリングを利用できない場合は失敗します。"},
+        {"value": "auto", "description": "OSのキーリングを優先し、使えないときはCODEX_HOME内のファイルに保存します。"},
+        {"value": "ephemeral", "description": "実行中のプロセスのメモリにだけ保持します。"}
+      ]
+    },
+    {
+      "keys": ["model_providers.<id>.gateway_oauth.credentials_store"],
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "choices": [
+        {"value": "keyring", "description": "OSのキーリングに保存したパスフレーズで認証情報を暗号化します。既定値です。"},
+        {"value": "file", "description": "認証情報を$CODEX_HOME/secrets/gateway_oauth.jsonに平文で保存します。"}
+      ]
+    },
+    {
+      "keys": ["model_providers.<id>.gateway_oauth.delivery.kind"],
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "choices": [
+        {"value": "header", "description": "nameで指定したHTTPヘッダーにゲートウェイのトークンを入れます。認証方式はschemeで指定できます。"},
+        {"value": "cookie", "description": "nameで指定したCookieにゲートウェイのトークンを入れます。"}
+      ]
+    },
+    {
+      "keys": ["tui.resume_cwd"],
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "choices": [
+        {"value": "current", "description": "Codexを起動したディレクトリを使います。"},
+        {"value": "session", "description": "選んだ会話で最後に記録された作業ディレクトリを使います。"}
+      ]
+    },
+    {
+      "keys": ["tui.notification_condition"],
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "choices": [
+        {"value": "unfocused", "description": "端末からフォーカスが外れているときだけ通知します。"},
+        {"value": "always", "description": "端末のフォーカス状態にかかわらず通知します。"}
+      ]
+    },
+    {
+      "keys": ["shell_environment_policy.inherit"],
+      "source": "https://learn.chatgpt.com/docs/config-schema.json",
+      "choices": [
+        {"value": "all", "description": "親プロセスの環境変数をすべて引き継ぎます。"},
+        {"value": "core", "description": "OSごとの基本的な環境変数だけを引き継ぎます。UnixではHOME、PATH、USERなどが含まれます。"},
+        {"value": "none", "description": "親プロセスの環境変数を引き継ぎません。"}
       ]
     },
     {

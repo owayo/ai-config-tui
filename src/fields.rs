@@ -176,7 +176,7 @@ fn definitions(provider: Provider) -> Definitions {
             common(
                 "model_reasoning_effort",
                 Kind::String,
-                "low / medium / high / xhigh / max / ultra",
+                "モデルと接続先が対応する推論レベル",
             ),
             common("approval_policy", Kind::String, "on-request / never"),
             common(

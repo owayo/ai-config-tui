@@ -3030,10 +3030,13 @@ fn confirmed_statuses_show_reason_and_source_and_retired_values_can_be_removed()
     assert!(field.deprecated && !field.retired);
     assert!(field.disabled_reason().is_none());
     assert!(field.status_reason.unwrap().contains("2.1.326"));
+    assert!(field.source.contains("claude-agent-sdk"));
+    assert_eq!(field.status_source, Some(field.source));
     terminal.draw(|frame| ui::draw(frame, &mut app)).unwrap();
     let screen = screen_text(&terminal);
     assert!(screen.contains("状態の出典"), "{screen}");
     assert!(screen.contains("2.1.326"), "{screen}");
+    assert_eq!(screen.matches("registry.npmjs.org").count(), 1);
 
     app.handle_key(key(KeyCode::Char(']')));
     app.focus = Focus::Settings;
@@ -4388,6 +4391,160 @@ fn new_claude_settings_are_reference_only_and_old_values_keep_their_status() {
     assert!(find("advisorModel").disabled_reason().is_none());
     assert!(find("feedbackDrafts").retired);
     assert!(find("feedbackDrafts").disabled_reason().is_some());
-    assert_eq!(find("theme").default_value, "\"auto\"");
+    for name in ["theme", "defaultShell", "workflowSizeGuideline"] {
+        assert_eq!(find(name).default_value, "条件により異なります");
+    }
+    assert!(find("theme").description.contains("dark"));
+    assert!(find("defaultShell").description.contains("Windows"));
+    assert!(find("workflowSizeGuideline").description.contains("Pro"));
     assert_eq!(config.text, original);
+}
+
+#[test]
+fn toml_item_changes_preserve_bom_and_end_of_file() {
+    let fixture = Fixture::new();
+    for prefix in ["", "\u{feff}"] {
+        for ending in ["", "\r\n"] {
+            let original = format!("{prefix}# 設定\r\nmodel = 'local'\r\nother = 1 # 注記{ending}");
+            let mut config = fixture.config(Provider::Codex, &original);
+            config.set(&path(&["other"]), "2", false).unwrap();
+            let expected = original.replace("other = 1", "other = 2");
+            assert_eq!(config.text, expected);
+            config.remove(&path(&["model"])).unwrap();
+            assert_eq!(config.text, expected.replace("model = 'local'\r\n", ""));
+            assert!(config.undo());
+            let backup = config.save().unwrap().unwrap();
+            assert_eq!(fs::read_to_string(backup).unwrap(), original);
+            assert_eq!(
+                fs::read_to_string(fixture.path("config.toml")).unwrap(),
+                expected
+            );
+            // 全体編集では利用者が指定した先頭と末尾をそのまま使う。
+            config.replace("other = 3".into()).unwrap();
+            assert_eq!(config.text, "other = 3");
+        }
+    }
+}
+
+#[test]
+fn unsetting_an_absent_option_does_not_rewrite_toml() {
+    let fixture = Fixture::new();
+    let original = "\u{feff}other = 1 # 注記";
+    fixture.write(".codex/config.toml", original);
+    let mut app = fixture.app();
+    app.handle_key(key(KeyCode::Char(']')));
+    select_field(&mut app, "web_search");
+    app.handle_key(key(KeyCode::Enter));
+    let config = app.config_mut().unwrap();
+    assert_eq!(config.text, original);
+    assert!(!config.dirty());
+    assert!(!config.undo());
+}
+
+#[test]
+fn narrow_detail_shows_scope_and_source_without_editing_or_revealing() {
+    let fixture = Fixture::new();
+    let mut app = fixture.app();
+    select_field(&mut app, "defaultShell");
+    app.handle_key(key(KeyCode::Esc));
+    for (width, height) in [(60, 16), (80, 24)] {
+        let normal = screen(&mut app, width, height);
+        assert!(normal.contains("i 詳細"), "{normal}");
+        assert!(normal.contains("q 終了"), "{normal}");
+        app.handle_key(key(KeyCode::Char('i')));
+        let top = screen(&mut app, width, height);
+        assert!(top.contains("Windows"), "{top}");
+        let mut pages = top.clone();
+        for _ in 0..6 {
+            app.handle_key(key(KeyCode::PageDown));
+            pages.push_str(&screen(&mut app, width, height));
+        }
+        for expected in ["適用範囲", "条件により異なります", "code.claude.com"] {
+            assert!(pages.contains(expected), "{pages}");
+        }
+        for _ in 0..6 {
+            app.handle_key(key(KeyCode::PageUp));
+        }
+        assert_eq!(screen(&mut app, width, height), top);
+        app.handle_key(key(KeyCode::Esc));
+        assert_eq!(app.current_field().unwrap().key(), "defaultShell");
+        assert!(app.modal.is_none());
+    }
+    assert_eq!(app.dirty_count(), 0);
+    assert!(!fixture.path(".claude/settings.json").exists());
+    fixture.write(
+        ".claude/settings.json",
+        r#"{"env":{"NAME":"private-value"}}"#,
+    );
+    app.handle_key(key(KeyCode::Char('r')));
+    select_field(&mut app, "env");
+    app.handle_key(key(KeyCode::Esc));
+    app.handle_key(key(KeyCode::Char('i')));
+    let text = screen(&mut app, 80, 32);
+    assert!(text.contains("[hidden]"), "{text}");
+    assert!(!text.contains("private-value"), "{text}");
+}
+
+#[test]
+fn gateway_help_search_selects_the_concrete_provider_and_saves_its_choice() {
+    let fixture = Fixture::new();
+    let original = "model = 'custom'\n[model_providers.'one.two'.gateway_oauth]\ncredentials_store = 'file' # 保存先\n";
+    let file = fixture.write(".codex/config.toml", original);
+    let mut app = fixture.app();
+    app.handle_key(key(KeyCode::Char(']')));
+    for query in ["ゲートウェイの認証情報の保存方式", "保管したパスフレーズ"]
+    {
+        app.modal = Some(Modal::Search(Editor::new(query)));
+        app.handle_key(key(KeyCode::Enter));
+        let field = app.current_field().unwrap();
+        assert_eq!(
+            field.path,
+            path(&[
+                "model_providers",
+                "one.two",
+                "gateway_oauth",
+                "credentials_store"
+            ])
+        );
+    }
+    app.handle_key(key(KeyCode::Enter));
+    assert!(screen(&mut app, 90, 28).contains("平文"));
+    choose(&mut app, "keyring");
+    app.handle_key(control('s'));
+    app.handle_key(key(KeyCode::Enter));
+    assert_eq!(
+        fs::read_to_string(file).unwrap(),
+        original.replace("'file'", "\"keyring\"")
+    );
+}
+
+#[test]
+fn persistent_effort_keeps_custom_values_and_saves_only_the_selected_key() {
+    let fixture = Fixture::new();
+    let original =
+        "model_reasoning_effort = 'custom' # 通常\nplan_mode_reasoning_effort = 'high'\n";
+    let file = fixture.write(".codex/config.toml", original);
+    let mut app = fixture.app();
+    app.handle_key(key(KeyCode::Char(']')));
+    for name in ["model_reasoning_effort", "plan_mode_reasoning_effort"] {
+        select_field(&mut app, name);
+        let Some(Modal::Select { options, .. }) = &app.modal else {
+            panic!()
+        };
+        assert!(options.iter().any(|v| v.label == "任意の値を入力…"));
+        let option = options.iter().find(|v| v.label == "persistent").unwrap();
+        assert!(option.help.description.contains("長時間"));
+        app.handle_key(key(KeyCode::Esc));
+    }
+    select_field(&mut app, "model_reasoning_effort");
+    app.handle_key(key(KeyCode::Enter));
+    assert_eq!(app.config().unwrap().text, original);
+    select_field(&mut app, "plan_mode_reasoning_effort");
+    choose(&mut app, "persistent");
+    app.handle_key(control('s'));
+    app.handle_key(key(KeyCode::Enter));
+    assert_eq!(
+        fs::read_to_string(file).unwrap(),
+        original.replace("'high'", "\"persistent\"")
+    );
 }

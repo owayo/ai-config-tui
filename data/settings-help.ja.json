@@ -46,7 +46,7 @@
     },
     "maxEffortLevel": {
       "label": "推論レベルの上限",
-      "description": "全モデルまたはモデルごとに推論レベルを制限します。"
+      "description": "2.1.267以降、クライアント側で推論レベルに上限を設けます。複数の適用範囲で指定した場合は最も低い上限が適用されます。一部のリクエストでは上限を超えることがあります。"
     },
     "model": {
       "label": "起動時のモデル",
@@ -410,7 +410,7 @@
     },
     "askUserQuestionTimeout": {
       "label": "質問の応答待ち時間",
-      "description": "未回答の質問から自動で続行するまでの待ち時間。"
+      "description": "AskUserQuestionに応答しないまま指定時間が経つと、選択済みの回答を送って続行します。既定では回答を待ち続けます。"
     },
     "autoContinueAtUsageLimit": {
       "label": "利用制限の解除後に自動続行",
@@ -434,7 +434,7 @@
     },
     "defaultShell": {
       "label": "入力コマンドのシェル",
-      "description": "感嘆符で入力するコマンドを実行するシェル。"
+      "description": "「!」を付けて入力したコマンドを実行するシェルです。既定はbashで、WindowsでBashを使えない場合はpowershellです。PowerShellツールが有効なときだけpowershellを使えます。"
     },
     "disableWindowsBashCommandSplit": {
       "label": "WindowsでのBashコマンド分割の禁止",
@@ -442,7 +442,7 @@
     },
     "dialogExpiry": {
       "label": "転送した確認の有効時間",
-      "description": "Remote ControlやSDKへ転送した確認の応答を待つ時間。"
+      "description": "リモートへ転送した確認や、保留中のセッション間メッセージの承認などの応答期限です。期限切れなら原則として何も実行せずに続行します。Fableの利用同意ではターンが終了します。"
     },
     "editorMode": {
       "label": "入力の編集モード",
@@ -530,11 +530,11 @@
     },
     "theme": {
       "label": "配色テーマ",
-      "description": "画面の色と外観のテーマ。"
+      "description": "初回設定が終わるまではautoで端末の背景に合わせます。その後は選んだテーマを使い、指定がなければdarkになります。旧版の~/.claude.jsonに残る指定も適用されます。"
     },
     "timeFormat": {
       "label": "時刻の表示形式",
-      "description": "時刻の12時間・24時間表記や独自の書式。"
+      "description": "時刻の表記を選びます。%を含む値はstrftimeの書式として扱い、それ以外で候補にない値はautoと同じです。"
     },
     "timeZone": {
       "label": "時刻のタイムゾーン",
@@ -550,7 +550,7 @@
     },
     "viewMode": {
       "label": "起動時の表示モード",
-      "description": "標準・詳細・集中などの表示を選びます。"
+      "description": "開始時の会話の表示方法です。指定すると、前回の/focusの選択やverbose設定より優先されます。"
     },
     "vimInsertModeRemaps": {
       "label": "Vim挿入モードのキー置換",
@@ -638,7 +638,7 @@
     },
     "workflowSizeGuideline": {
       "label": "ワークフローの規模",
-      "description": "動的ワークフローで目安とするエージェント数。"
+      "description": "動的ワークフローで使うエージェント数の目安です。通常はmediumで、2.1.271以降にProプランでサインインしている場合はsmallです。指定数を超えることもあります。"
     },
     "disableBundledSkills": {
       "label": "同梱スキルの無効化",
@@ -922,7 +922,7 @@
     },
     "autoUpdatesChannel": {
       "label": "自動更新のチャンネル",
-      "description": "安定版など、追従する更新チャンネル。"
+      "description": "自動更新とclaude updateで取得する版を選びます。未設定ではlatestを使います。"
     },
     "minimumVersion": {
       "label": "自動更新の最低バージョン",
@@ -1240,11 +1240,11 @@
     },
     "model_reasoning_effort": {
       "label": "推論レベル",
-      "description": "モデルが推論に使う強度。"
+      "description": "通常時の推論レベルです。使える値はモデルと接続先によって異なります。GPT-6.3 Astraでは長時間の作業向けにpersistentも選べます。"
     },
     "plan_mode_reasoning_effort": {
       "label": "計画モードの推論レベル",
-      "description": "planモードで使う推論の強度。"
+      "description": "計画モードの推論レベルです。使える値はモデルと接続先によって異なります。"
     },
     "model_reasoning_summary": {
       "label": "推論の要約",
@@ -1300,7 +1300,7 @@
     },
     "cli_auth_credentials_store": {
       "label": "CLI認証情報の保存方式",
-      "description": "CLIの認証情報を保存するバックエンド。"
+      "description": "Codex CLIの認証情報の保存先を選びます。MCPのOAuth認証情報の保存先はmcp_oauth_credentials_storeで指定します。"
     },
     "mcp_oauth_credentials_store": {
       "label": "MCP認証情報の保存方式",
@@ -1320,7 +1320,7 @@
     },
     "web_search": {
       "label": "Web検索の方式",
-      "description": "Web検索の無効化やキャッシュ・ライブ検索などの方式。"
+      "description": "Web検索で索引や最新の情報を使うかを選びます。シェルコマンドのネットワーク制限とは別に適用されます。"
     },
     "default_permissions": {
       "label": "既定の権限プロファイル",
@@ -1608,7 +1608,7 @@
     },
     "tui.notification_condition": {
       "label": "通知する条件",
-      "description": "どの状態で通知するかを指定します。"
+      "description": "端末にフォーカスがある場合にもTUIの通知を出すかを指定します。"
     },
     "tui.animations": {
       "label": "画面のアニメーション",
@@ -2128,7 +2128,7 @@
     },
     "tui.resume_cwd": {
       "label": "再開時の作業ディレクトリ",
-      "description": "会話を再開・分岐するときに使う作業ディレクトリ。"
+      "description": "会話の再開・分岐時に使う作業ディレクトリです。未設定で起動時の場所と会話に記録された場所が違うときは、どちらを使うか尋ねます。"
     },
     "tui.vim_mode_default": {
       "label": "起動時のVimモード",
@@ -3549,6 +3549,30 @@
     "tui.recap_2026_seen": {
       "label": "2026年の振り返りの確認状況",
       "description": "この端末で2026年の振り返りを視聴済みか、明示的に閉じたかを記録します。"
+    },
+    "model_providers.<id>.gateway_oauth": {
+      "label": "ゲートウェイのOAuth認証",
+      "description": "このモデルプロバイダーが利用するゲートウェイの認証方法やトークンの送信先を指定します。"
+    },
+    "model_providers.<id>.gateway_oauth.credentials_store": {
+      "label": "ゲートウェイの認証情報の保存方式",
+      "description": "ゲートウェイのOAuth認証情報の保存先を指定します。既定ではOSのキーリングに保管したパスフレーズで暗号化します。"
+    },
+    "model_providers.<id>.gateway_oauth.delivery": {
+      "label": "ゲートウェイのトークンの渡し方",
+      "description": "トークンを送るヘッダーまたはCookieを指定します。省略時はAuthorizationヘッダーでBearer方式を使います。"
+    },
+    "model_providers.<id>.gateway_oauth.delivery.kind": {
+      "label": "ゲートウェイのトークンの送信方法",
+      "description": "HTTPヘッダーとCookieのどちらにトークンを入れるかを指定します。"
+    },
+    "model_providers.<id>.gateway_oauth.delivery.name": {
+      "label": "トークンの送信先の名前",
+      "description": "送信方法に合わせてHTTPヘッダー名またはCookie名を指定します。"
+    },
+    "model_providers.<id>.gateway_oauth.delivery.scheme": {
+      "label": "ゲートウェイの認証方式",
+      "description": "HTTPヘッダーで送るときの認証方式を指定します。省略時はBearerです。"
     }
   },
   "segments": {

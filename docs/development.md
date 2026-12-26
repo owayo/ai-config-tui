@@ -44,6 +44,8 @@ make catalog-test   # カタログ生成器のテストを実行する (通信�
 
 Codex の機能フラグの段階は、`scripts/update_catalog.py` の `CODEX_RELEASE` が指す公開版 (タグとコミット) のソースから読みます。公式の設定表・スキーマの外で確かめた廃止・非推奨は、根拠の URL と確認した版を付けて `data/confirmed-status.json` に記録します。
 
+Codex の推論レベルは、公式ページの推奨モデル・追加モデルと、同じ公開版の `codex-rs/models-manager/models.json` を照合して作ります。モデルを照合できない場合、公開版と資料の更新時期を確認します。保存済みの資料から再現する場合は、`--source-dir` の直下にこのファイルを `codex-model-catalog` という名前で置きます。ほかの取得名と URL は [同梱カタログ](../data/settings-catalog.json) の `sources` で確認できます。[ADR 0002](adr/0002-codex-reasoning-efforts.md) に判断の理由があります。
+
 Claude Code には、設定リファレンスに載らず、公式 SDK の型定義だけにある設定があります。生成器は `CLAUDE_SDK_VERSION` が指す SDK の型定義を一覧と照合し、説明できないキーがあれば止まります。見つかったキーは `data/catalog-supplement.json` に、一覧に加えるなら `settings`、加えないなら理由を付けて `excluded` に書きます。
 
 ## 設定一覧の性能計測
@@ -76,3 +78,4 @@ Claude Code・Codex それぞれについて、未設定のファイルと追加
 - [2026-12-20](maintenance-2026-12-20.md)
 - [2026-12-23](maintenance-2026-12-23.md)
 - [2026-12-25](maintenance-2026-12-25.md)
+- [2026-12-26](maintenance-2026-12-26.md)

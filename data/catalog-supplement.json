@@ -145,6 +145,12 @@
         "source": "https://github.com/anthropics/claude-code/blob/v2.1.358/CHANGELOG.md#21352",
         "effective_since": "2.1.352",
         "verified_in": "2.1.358"
+      },
+      "subagentStatusLine": {
+        "type_name": "object with type set to \"command\" and a command string",
+        "scope": "Any file",
+        "source": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk/-/claude-agent-sdk-0.3.358.tgz",
+        "verified_in": "2.1.358"
       }
     },
     "excluded": {

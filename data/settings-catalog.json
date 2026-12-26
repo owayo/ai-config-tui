@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "verified_at": "2026-12-24",
+  "verified_at": "2026-12-26",
   "sources": {
     "claude-settings": "https://code.claude.com/docs/en/settings-reference.md",
     "claude-models": "https://code.claude.com/docs/en/model-config.md",
@@ -9,6 +9,7 @@
     "codex-settings": "https://learn.chatgpt.com/docs/config-file/config-reference.md",
     "codex-schema": "https://learn.chatgpt.com/docs/config-schema.json",
     "codex-models": "https://learn.chatgpt.com/docs/models.md",
+    "codex-model-catalog": "https://raw.githubusercontent.com/openai/codex/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/models-manager/models.json",
     "codex-features": "https://raw.githubusercontent.com/openai/codex/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/lib.rs",
     "codex-feature-aliases": "https://raw.githubusercontent.com/openai/codex/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/features/src/legacy.rs"
   },
@@ -20,6 +21,7 @@
     "codex-settings": "6e8b5d16eb14126367ddc6d05fafe2f0fb847db126cdadc01a98919b19791856",
     "codex-schema": "e5ff90a8c1114935bd1d81ef0a1276d96b50a2238da56b1e3435a6c5484fe9da",
     "codex-models": "56d3b7ae1dac1e8545cc143a48ccb1422c38939953afd160f6adec44e0e81aab",
+    "codex-model-catalog": "46a084eb29fd60c0c70794695f30cf0a427f02622e5c5888001bd010de64d8cb",
     "codex-features": "8871d1afecf3793215ad5e9e906411e63226bc31f271b575039ae0611b1e894f",
     "codex-feature-aliases": "5899d34d8335ccaa45d8f34d9ed3d54e80e7c518c02733ad54e8014e5a5dd52a"
   },
@@ -1659,7 +1661,7 @@
       "custom": false,
       "scope": "Any file",
       "source": "https://code.claude.com/docs/en/settings-reference#defaultshell",
-      "default": "\"bash\"",
+      "default": "条件により異なります",
       "read_only": null,
       "initial": "",
       "retired": false,
@@ -2019,7 +2021,7 @@
       "custom": true,
       "scope": "Any file",
       "source": "https://code.claude.com/docs/en/settings-reference#theme",
-      "default": "\"auto\"",
+      "default": "条件により異なります",
       "read_only": null,
       "initial": "",
       "retired": false,
@@ -2419,7 +2421,7 @@
       "custom": false,
       "scope": "Any file",
       "source": "https://code.claude.com/docs/en/settings-reference#workflowsizeguideline",
-      "default": "\"medium\"",
+      "default": "条件により異なります",
       "read_only": null,
       "initial": "",
       "retired": false,
@@ -4393,6 +4395,22 @@
       "deprecated": false
     },
     {
+      "key": "subagentStatusLine",
+      "type_name": "object with type set to \"command\" and a command string",
+      "kind": "raw",
+      "choices": [],
+      "custom": true,
+      "scope": "Any file",
+      "source": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk/-/claude-agent-sdk-0.3.358.tgz",
+      "default": "未指定",
+      "read_only": null,
+      "initial": "{}",
+      "retired": false,
+      "deprecated": true,
+      "status_reason": "Claude Code 2.1.323で一度削除されましたが、2.1.326から再び動きます。今後の版で動かなくなる予定です。",
+      "status_source": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk/-/claude-agent-sdk-0.3.358.tgz"
+    },
+    {
       "key": "permissions.disableAutoMode",
       "type_name": "the string \"disable\"",
       "kind": "string",
@@ -4438,22 +4456,6 @@
       "retired": false,
       "deprecated": false,
       "alias_of": "strictKnownMarketplaces"
-    },
-    {
-      "retired": false,
-      "deprecated": true,
-      "key": "subagentStatusLine",
-      "type_name": "object with type set to \"command\" and a command string",
-      "kind": "raw",
-      "choices": [],
-      "custom": true,
-      "scope": "Any file",
-      "source": "https://code.claude.com/docs/en/settings-reference#subagentstatusline",
-      "default": "未指定",
-      "read_only": null,
-      "initial": "{}",
-      "status_reason": "Claude Code 2.1.323で一度削除されましたが、2.1.326から再び動きます。今後の版で動かなくなる予定です。",
-      "status_source": "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk/-/claude-agent-sdk-0.3.358.tgz"
     }
   ],
   "codex": [
@@ -7758,7 +7760,8 @@
         "high",
         "xhigh",
         "max",
-        "ultra"
+        "ultra",
+        "persistent"
       ],
       "custom": true,
       "scope": "User config.toml",
@@ -7779,7 +7782,8 @@
         "high",
         "xhigh",
         "max",
-        "ultra"
+        "ultra",
+        "persistent"
       ],
       "custom": true,
       "scope": "User config.toml",

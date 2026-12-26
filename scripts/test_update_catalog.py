@@ -10,6 +10,7 @@ from update_catalog import (
     RETIRED_MESSAGE,
     apply_confirmed,
     apply_feature_stages,
+    apply_reasoning_efforts,
     apply_supplement,
     check_keys,
     check_sdk_settings,
@@ -310,6 +311,36 @@ class SchemaTests(unittest.TestCase):
         )
         choices = self.entries({}, models=models)["model"]["choices"]
         self.assertEqual(choices, [f"sample-model-{i}" for i in range(4)] + ["extra"])
+
+    def test_reasoning_efforts_follow_only_the_recommended_models(self):
+        """公式ページの順で候補を統合し、旧モデル専用の値を除く。"""
+        entries = self.entries({})
+        entries["model"]["choices"] = ["first", "second"]
+
+        def model(slug, *values):
+            return {
+                "slug": slug,
+                "supported_reasoning_levels": [{"effort": v} for v in values],
+            }
+
+        catalog = {
+            "models": [
+                model("old", "legacy"),
+                model("second", "high", "persistent"),
+                model("first", "low", "high"),
+            ]
+        }
+        apply_reasoning_efforts(entries.values(), catalog)
+        for key in ("model_reasoning_effort", "plan_mode_reasoning_effort"):
+            self.assertEqual(entries[key]["choices"], ["low", "high", "persistent"])
+            self.assertTrue(entries[key]["custom"])
+            self.assertEqual(entries[key]["kind"], "string")
+        for models in [[], [model("first")], [model("first", "")], [model("first", 1)]]:
+            with (
+                self.subTest(models=models),
+                self.assertRaisesRegex(ValueError, "first"),
+            ):
+                apply_reasoning_efforts(entries.values(), {"models": models})
 
     def test_schema_only_choices_are_kept_except_legacy_values(self):
         """公式表にない値もスキーマが受け付けるなら候補に残し、互換用の旧値は除く。"""
@@ -776,6 +807,21 @@ class ClaudeReferenceTests(unittest.TestCase):
         )
         self.assertEqual(default_literal("`false`, so nothing changes"), "false")
         self.assertEqual(default_literal("the remote rate"), "公式ページ参照")
+
+    def test_conditional_defaults_do_not_advertise_only_the_first_value(self):
+        """環境や初期設定による違いを、過去の版や補足の説明と区別する。"""
+        for text in [
+            '`"bash"`, or `"powershell"` on Windows when Bash is unavailable',
+            '`"auto"` until setup, and `"dark"` after that',
+            '`"medium"`, or `"small"` on a Pro plan',
+        ]:
+            with self.subTest(text=text):
+                self.assertEqual(default_literal(text), "条件により異なります")
+        self.assertEqual(default_literal("`false`. Previously `true`"), "false")
+        self.assertEqual(
+            default_literal("`false`, so `other.json` is ignored"), "false"
+        )
+        self.assertEqual(default_literal('unset, so `"latest"` applies'), "未指定")
 
     def test_listed_values_are_choices_and_examples_are_not(self):
         """値の箇条の先頭だけを候補にし、説明の中の例や任意名で判断を誤らない。"""

@@ -36,6 +36,10 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
         Block::default().style(Style::default().bg(BG).fg(TEXT)),
         area,
     );
+    if matches!(app.modal, Some(Modal::Detail { .. })) {
+        modal(frame, app);
+        return;
+    }
     if area.width < 60 || area.height < 16 {
         frame.render_widget(
             Paragraph::new(
@@ -61,12 +65,20 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
         Constraint::Length(2),
     ])
     .split(area);
+    let compact = area.width < 80;
     let header = Line::from(vec![
         Span::styled(
             "  AI CONFIG",
             Style::default().fg(ACCENT).add_modifier(Modifier::BOLD),
         ),
-        Span::styled("  /  Claude Code + Codex", Style::default().fg(MUTED)),
+        Span::styled(
+            if compact {
+                ""
+            } else {
+                "  /  Claude Code + Codex"
+            },
+            Style::default().fg(MUTED),
+        ),
         Span::styled(
             format!(
                 "    {} profiles  ·  {} unsaved",
@@ -90,8 +102,15 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
     profiles(frame, app, body[0]);
     content(frame, app, body[1]);
     frame.render_widget(status, regions[2]);
-    frame.render_widget(Paragraph::new(" Tab ペイン  ↑↓ 移動  Enter 編集  Space 切替  Ctrl+S 保存  E 全体編集\n a 追加  / 検索  d 未設定  r 再読込  [ ] プロファイル  ? ヘルプ  q 終了")
-        .style(Style::default().fg(MUTED)), regions[3]);
+    let footer = if compact {
+        " Tab 切替  ↑↓ 移動  Enter 編集  i 詳細  Ctrl+S 保存\n / 検索  E 全体編集  d 未設定  ? ヘルプ  q 終了"
+    } else {
+        " Tab ペイン  ↑↓ 移動  Enter 編集  i 詳細  Space 切替  Ctrl+S 保存  E 全体編集\n a 追加  / 検索  d 未設定  r 再読込  [ ] プロファイル  ? ヘルプ  q 終了"
+    };
+    frame.render_widget(
+        Paragraph::new(footer).style(Style::default().fg(MUTED)),
+        regions[3],
+    );
     if app.modal.is_some() {
         modal(frame, app);
     }
@@ -258,6 +277,18 @@ fn content(frame: &mut Frame, app: &mut App, area: Rect) {
     .highlight_symbol("› ")
     .column_spacing(1);
     frame.render_stateful_widget(table, settings_area, &mut app.table_state);
+    let field = rows.get(app.table_state.selected().unwrap_or(0));
+    frame.render_widget(
+        Paragraph::new(detail_lines(app, field))
+            .wrap(Wrap { trim: false })
+            .block(panel("DETAIL", false)),
+        detail_area,
+    );
+}
+
+// 通常のペインと全画面で、出典や値のマスクを含めて同じ内容を表示する。
+fn detail_lines(app: &App, field: Option<&Field>) -> Vec<Line<'static>> {
+    let profile = &app.profiles.items[app.selected];
     let mut detail = vec![
         Line::from(Span::styled(
             short_path(&profile.path(), app),
@@ -265,9 +296,9 @@ fn content(frame: &mut Frame, app: &mut App, area: Rect) {
         )),
         Line::from(""),
     ];
-    if let Some(field) = rows.get(app.table_state.selected().unwrap_or(0)) {
+    if let Some(field) = field {
         detail.push(Line::from(Span::styled(
-            field.label.clone(),
+            safe(&field.label),
             Style::default()
                 .fg(setting_color(field, ACCENT))
                 .add_modifier(Modifier::BOLD),
@@ -368,10 +399,12 @@ fn content(frame: &mut Frame, app: &mut App, area: Rect) {
             if !field.source.is_empty() {
                 detail.push(Line::from(format!("適用範囲: {}", safe(field.scope))));
                 detail.push(Line::from(format!("参照日: {}", CATALOG.verified_at)));
-                detail.push(Line::from(Span::styled(
-                    safe(field.source),
-                    Style::default().fg(MUTED),
-                )));
+                if field.status_source != Some(field.source) {
+                    detail.push(Line::from(Span::styled(
+                        safe(field.source),
+                        Style::default().fg(MUTED),
+                    )));
+                }
             }
         }
     } else {
@@ -386,12 +419,7 @@ fn content(frame: &mut Frame, app: &mut App, area: Rect) {
             )),
         ]);
     }
-    frame.render_widget(
-        Paragraph::new(detail)
-            .wrap(Wrap { trim: false })
-            .block(panel("DETAIL", false)),
-        detail_area,
-    );
+    detail
 }
 
 fn modal(frame: &mut Frame, app: &mut App) {
@@ -705,12 +733,26 @@ fn modal(frame: &mut Frame, app: &mut App) {
                 parts[1],
             );
         }
+        Modal::Detail { scroll } => {
+            let area = frame.area();
+            let block = panel("設定の詳細 · ↑↓ スクロール · Esc 戻る", true);
+            let inner = block.inner(area);
+            frame.render_widget(block, area);
+            let detail = Paragraph::new(detail_lines(app, app.current_field().as_ref()))
+                .wrap(Wrap { trim: false });
+            let max_scroll = detail
+                .line_count(inner.width)
+                .saturating_sub(inner.height as usize)
+                .min(u16::MAX as usize) as u16;
+            *scroll = (*scroll).min(max_scroll);
+            frame.render_widget(detail.scroll((*scroll, 0)), inner);
+        }
         Modal::Help { scroll } => {
             let area = popup(frame.area(), 82, 23);
             frame.render_widget(Clear, area);
             frame.render_widget(panel("キーボード操作", true), area);
             let inner = area.inner(ratatui::layout::Margin::new(2, 1));
-            let help = Paragraph::new("Tab / ← →     プロファイルと設定のペインを切替\n↑↓ / j k      選択を移動（PgUp / PgDn: 10件移動）\n[ / ]         前 / 次のプロファイルへ移動\nEnter / e     選択した設定を編集\nSpace         真偽値を切替\nE / F4        JSON / TOML全体を編集\nd             設定キーを削除して未設定に戻す\nCtrl+S / s    差分を確認して選択中のファイルを保存\nr             ファイルを再読み込み\n/             キー・説明で検索（Esc: 検索解除）\na             プロファイルを追加（Ctrl+Sで登録）\nx             プロファイルの登録解除（左ペインで操作）\nh             値のマスクを切替\nq / Ctrl+C    終了（未保存の変更があれば確認）\n\n編集画面: Ctrl+Sで反映、Escでキャンセル。\n文字列は引用符不要。配列などはJSON / TOMLで入力。\n全体編集・編集画面・保存差分には秘密情報も表示されます。\n\nEnter / Esc: 閉じる   ↑↓: スクロール")
+            let help = Paragraph::new("Tab / ← →     プロファイルと設定のペインを切替\n↑↓ / j k      選択を移動（PgUp / PgDn: 10件移動）\n[ / ]         前 / 次のプロファイルへ移動\nEnter / e     選択した設定を編集\ni             設定の詳細を全画面で表示（↑↓で移動）\nSpace         真偽値を切替\nE / F4        JSON / TOML全体を編集\nd             設定キーを削除して未設定に戻す\nCtrl+S / s    差分を確認して選択中のファイルを保存\nr             ファイルを再読み込み\n/             キー・説明で検索（Esc: 検索解除）\na             プロファイルを追加（Ctrl+Sで登録）\nx             プロファイルの登録解除（左ペインで操作）\nh             値のマスクを切替\nq / Ctrl+C    終了（未保存の変更があれば確認）\n\n編集画面: Ctrl+Sで反映、Escでキャンセル。\n文字列は引用符不要。配列などはJSON / TOMLで入力。\n全体編集・編集画面・保存差分には秘密情報も表示されます。\n\nEnter / Esc: 閉じる   ↑↓: スクロール")
                 .style(Style::default().fg(TEXT))
                 .wrap(Wrap { trim: false });
             // 小さな端末では収まらないので、確認画面と同じく送って読めるようにする。

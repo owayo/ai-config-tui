@@ -44,6 +44,10 @@ SOURCES = {
     "codex-settings": "https://learn.chatgpt.com/docs/config-file/config-reference.md",
     "codex-schema": "https://learn.chatgpt.com/docs/config-schema.json",
     "codex-models": "https://learn.chatgpt.com/docs/models.md",
+    "codex-model-catalog": (
+        "https://raw.githubusercontent.com/openai/codex/"
+        f"{CODEX_RELEASE['commit']}/codex-rs/models-manager/models.json"
+    ),
     "codex-features": (
         "https://raw.githubusercontent.com/openai/codex/"
         f"{CODEX_RELEASE['commit']}/{CODEX_FEATURES_PATH}/lib.rs"
@@ -437,12 +441,21 @@ def default_literal(text):
     「unset, so …」「none; …」は値がないことを示し、後に続く説明の語は既定値ではない。
 
     Returns:
-        str: 既定値のリテラル、未指定、または公式ページ参照。
+        str: 既定値のリテラル、未指定、条件付きの案内、または公式ページ参照。
 
     """
     if re.match(r"(?:unset|none|not set)\b", plain(text), re.IGNORECASE):
         return "未指定"
-    literals = re.findall(r"`([^`]+)`", text)
+    # 最初の文に複数の既定値があれば、先頭の値だけを全環境の既定値にしない。
+    # 後続の文にある過去の版の値や、補足に出てくるファイル名は数えない。
+    literals = re.findall(r"`([^`]+)`", first_sentence(text))
+    defaults = {
+        value
+        for value in literals
+        if re.fullmatch(r'"[^"]*"|true|false|null|-?\d+(?:\.\d+)?', value)
+    }
+    if len(defaults) > 1:
+        return "条件により異なります"
     return literals[0] if literals else "公式ページ参照"
 
 
@@ -1209,15 +1222,34 @@ def codex_entries(text, schema, models):
     assert len(model_ids) >= 4, "Codex recommended model cards changed"
     for key in ["model", "review_model"]:
         entries[key].update(choices=model_ids, custom=True, kind="string")
-    for key in ["model_reasoning_effort", "plan_mode_reasoning_effort"]:
-        entries[key].update(
-            choices=["low", "medium", "high", "xhigh", "max", "ultra"],
-            custom=True,
-            kind="string",
-        )
     entries["model_provider"].update(choices=["openai"], custom=True, kind="string")
     assert len(rows) >= 250, "Codex config reference parsing produced too few settings"
     return list(entries.values())
+
+
+def apply_reasoning_efforts(entries, model_catalog):
+    """公式ページに載るモデルの推論レベルを、公開版の対応表から集める。
+
+    接続先やアカウントで使える値が異なるので、候補外の文字列も入力できるようにする。
+
+    Raises:
+        ValueError: 対応表にモデルがないか、推論レベルを読み取れないとき。
+
+    """
+    fields = {entry["key"]: entry for entry in entries}
+    models = {model["slug"]: model for model in model_catalog["models"]}
+    efforts = []
+    for slug in fields["model"]["choices"]:
+        levels = models.get(slug, {}).get("supported_reasoning_levels")
+        if not levels:
+            raise ValueError(f"公開版で推論レベルを確認できないモデルです: {slug}")
+        for level in levels:
+            effort = level["effort"]
+            if not isinstance(effort, str) or not effort.strip():
+                raise ValueError(f"推論レベルが空か文字列ではありません: {slug}")
+            efforts.append(effort)
+    for key in ("model_reasoning_effort", "plan_mode_reasoning_effort"):
+        fields[key].update(choices=unique(efforts), custom=True, kind="string")
 
 
 def rust_blocks(text, opener):
@@ -1749,6 +1781,9 @@ def main():
                 read("codex-settings"), schema, read("codex-models")
             ),
         }
+        apply_reasoning_efforts(
+            catalog["codex"], json.loads(read("codex-model-catalog"))
+        )
         styles_section = (
             read("claude-output-styles")
             .split("## Built-in output styles", 1)[1]

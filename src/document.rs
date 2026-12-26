@@ -198,7 +198,7 @@ impl Config {
         {
             return Ok(());
         }
-        self.replace(render(&parsed)?)
+        self.replace(render(&parsed, &self.text)?)
     }
 
     pub fn save(&mut self) -> Result<Option<PathBuf>> {
@@ -267,10 +267,21 @@ fn json_error(text: &str, error: serde_json::Error) -> anyhow::Error {
     anyhow::anyhow!("JSONの構文が不正です（{}行 {column}列）", error.line())
 }
 
-fn render(parsed: &Parsed) -> Result<String> {
+fn render(parsed: &Parsed, previous: &str) -> Result<String> {
     Ok(match parsed {
         Parsed::Json(value) => format!("{}\n", serde_json::to_string_pretty(value)?),
-        Parsed::Toml(value) => value.to_string(),
+        Parsed::Toml(value) => {
+            // toml_edit は先頭の BOM を読み飛ばし、末尾に改行を補う。
+            // 項目編集では元の形式を保つ。全体編集はこの処理を通らない。
+            let mut text = value.to_string();
+            if previous.starts_with('\u{feff}') && !text.starts_with('\u{feff}') {
+                text.insert(0, '\u{feff}');
+            }
+            if !previous.is_empty() && !previous.ends_with('\n') && text.ends_with('\n') {
+                text.pop();
+            }
+            text
+        }
     })
 }
 

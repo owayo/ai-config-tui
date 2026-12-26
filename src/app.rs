@@ -60,6 +60,9 @@ pub enum Modal {
     Help {
         scroll: u16,
     },
+    Detail {
+        scroll: u16,
+    },
 }
 
 pub struct PickOption {
@@ -220,6 +223,11 @@ impl App {
                 self.edit_field()
             }
             KeyCode::Enter if self.focus == Focus::Profiles => self.focus = Focus::Settings,
+            KeyCode::Char('i')
+                if self.focus == Focus::Settings && self.current_field().is_some() =>
+            {
+                self.modal = Some(Modal::Detail { scroll: 0 });
+            }
             KeyCode::Char(' ') if self.focus == Focus::Settings => self.toggle_bool(),
             KeyCode::Char('E') | KeyCode::F(4) => self.edit_document(),
             KeyCode::Char('a') => {
@@ -329,6 +337,7 @@ impl App {
                         value => {
                             let result = if let Some(config) = self.config_mut() {
                                 match value {
+                                    PickValue::Unset if field.value.is_none() => Ok(()),
                                     PickValue::Unset => config.remove(&field.path),
                                     PickValue::Value(value)
                                         if config.matches_choice(&field.path, value) =>
@@ -457,17 +466,33 @@ impl App {
                 }
                 if key.code == KeyCode::Enter {
                     self.query = editor.text();
-                    let index = self
-                        .rows()
+                    let rows = self.rows();
+                    let mut index = rows
                         .iter()
                         .position(|field| !field.group && field.matches_query(&self.query))
                         .unwrap_or(0);
+                    // テンプレートの名前や説明で見つけたときは、同じ定義に対応する
+                    // 設定済みの行があれば、そこから編集を始められるようにする。
+                    if let Some(template) = rows.get(index).filter(|field| field.template)
+                        && let Some(concrete) =
+                            rows.iter().position(|field| {
+                                !field.template
+                                    && field.value.is_some()
+                                    && field.path.len() == template.path.len()
+                                    && template.path.iter().zip(&field.path).all(
+                                        |(part, actual)| catalog::segment_matches(part, actual),
+                                    )
+                                    && field.matches_query(&self.query)
+                            })
+                    {
+                        index = concrete;
+                    }
                     self.table_state.select(Some(index));
                     return;
                 }
                 editor.handle(key, false);
             }
-            Modal::Help { scroll } => match key.code {
+            Modal::Help { scroll } | Modal::Detail { scroll } => match key.code {
                 KeyCode::Esc | KeyCode::Enter | KeyCode::Char('?') | KeyCode::Char('q') => return,
                 KeyCode::Down | KeyCode::PageDown | KeyCode::Char('j') => {
                     *scroll = scroll.saturating_add(5);
